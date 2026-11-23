@@ -50,7 +50,7 @@ function go(id, { push = true, scroll = true } = {}) {
   document.body.dataset.s = id;
   for (const sec of panel.querySelectorAll('section')) sec.classList.toggle('on', sec.id === id);
   for (const b of document.querySelectorAll('[data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
-  panel.scrollTop = 0;
+  $('.panel-scroll').scrollTop = 0;
   if (scroll && isPhone() && !document.body.classList.contains('plain')) scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   moveThumb(rail); moveThumb(dock);
   if (push) history.replaceState(null, '', id === 'about' ? location.pathname + location.search : '#/' + id);

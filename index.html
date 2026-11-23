@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#e9e9ee" media="(prefers-color-scheme: light)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script>
   // Theme before first paint, so there's no flash.
   try { var t = localStorage.getItem('narz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -46,13 +46,16 @@
 </header>
 
 <aside class="intro glass">
+<div class="intro-scroll">
   <p class="eyebrow">builder · automation · cloud &amp; security</p>
   <h1>I turn manual work into apps, automations <em>and AI agents.</em></h1>
   <p class="lede">Built for small businesses and teams that want fewer manual steps. I decide what gets built, test it on real devices, and ship it.</p>
   <nav class="rail" aria-label="Sections"></nav>
+</div>
 </aside>
 
 <main class="panel glass" id="panel">
+<div class="panel-scroll">
 
   <section id="about" data-pose="Bicep curl">
     <p class="kicker">How I work</p>
@@ -231,11 +234,12 @@
   </section>
 
   <footer class="foot">Built by Narz Angelo Alcaide with AI tools, three.js and no framework. <a href="https://github.com/naarrzz/naarrzz.github.io">Source</a></footer>
+</div>
 </main>
 
 <nav class="dock glass" aria-label="Sections"></nav>
 
 <noscript><style>.panel section{display:block!important}#stage,.hud,.zoom,.dock,.blobs{display:none}body{overflow:auto!important}</style></noscript>
-<script type="module" src="app.js?v=29"></script>
+<script type="module" src="app.js?v=30"></script>
 </body>
 </html>
