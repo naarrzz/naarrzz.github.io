@@ -220,7 +220,8 @@ function makeStage() {
     if (armKey) arms[armKey].bodies.push(o);
     return o;
   }
-  const abs = [], absUp = [], absBent = [];
+  const abs = [], absLow = [];
+  const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), pA = new THREE.Vector3(), pB = new THREE.Vector3();
   bone('hips', 'spine'); bone('spine', 'chest'); bone('chest', 'neck'); bone('neck', 'head');
   bone('shL', 'shR'); bone('hpL', 'hpR');
   for (const [k, s] of [['L', 1], ['R', -1]]) {
@@ -238,10 +239,11 @@ function makeStage() {
     muscle('hp' + k, .058, .115, .075, -s * .05, -.165, .005);         // adductor, closes the gap between the thighs
     muscle('kn' + k, .062, .12, .07, 0, -.14, -.03);                // calf
     muscle('hips', .1, .1, .11, s * .085, -.03, -.05).material = mTrunk; // glute, in trunks
-    // abs: all three rows ride the chest; in a forward bend the lower two swap to copies on the spine and hips, so they don't sink into the waist
+    // abs: the top row rides the chest; the lower two glide between a spot on the chest (standing tall) and one on the spine/hips (bent forward), following the real bend, so they never pop or double up
     abs.push(muscle('chest', .046, .042, .022, s * .044, -.1, .1));
-    for (const m of [muscle('chest', .046, .042, .022, s * .044, -.182, .086), muscle('chest', .046, .042, .022, s * .044, -.264, .072)]) { abs.push(m); absUp.push(m); }   // lower rows when standing tall or leaning back
-    for (const m of [muscle('spine', .046, .042, .022, s * .044, .018, .088), muscle('hips', .046, .042, .022, s * .044, .058, .082)]) { abs.push(m); absBent.push(m); } // the same rows when the torso bends forward
+    for (const [y, z, host, alt] of [[-.182, .086, 'spine', [s * .044, .018, .088]], [-.264, .072, 'hips', [s * .044, .058, .082]]]) {
+      const m = muscle('chest', .046, .042, .022, s * .044, y, z); m.userData.home = m.position.clone(); m.userData.alt = { host, p: new THREE.Vector3(...alt) }; abs.push(m); absLow.push(m);
+    }
     muscle('an' + k, .04, .03, .05, 0, -.01, .0);                    // heel
   }
   // torso: a V from the shoulders down to a narrow waist
@@ -898,7 +900,16 @@ function makeStage() {
     J.hips.position.x += ((p.x || 0) - J.hips.position.x) * (1 - Math.exp(-dt * 5.5)); // weight shifts over the standing leg
     J.hips.position.z += ((p.z || 0) - J.hips.position.z) * (1 - Math.exp(-dt * 5.5)); // hips pushed back
     shadow.position.x = J.hips.position.x;
-    { const bent = ((p.spine ? p.spine[0] : 0) + (p.chest ? p.chest[0] : 0)) > -8; for (const a of absUp) a.visible = !bent; for (const a of absBent) a.visible = bent; }
+    { // lower abs follow how far the torso is actually bent (not the target pose), blending smoothly between their two anchors
+      J.hips.updateMatrixWorld(true);
+      const bend = (J.spine.rotation.x + J.chest.rotation.x) * 57.3, u = Math.min(1, Math.max(0, (bend + 12) / 16)), kb = u * u * (3 - 2 * u);
+      J.chest.getWorldQuaternion(qA).invert();
+      for (const a of absLow) {
+        const al = a.userData.alt; pA.copy(a.userData.home); J.chest.localToWorld(pA); pB.copy(al.p); J[al.host].localToWorld(pB);
+        a.position.copy(J.chest.worldToLocal(pA.lerp(pB, kb)));
+        J[al.host].getWorldQuaternion(qB); qB.premultiply(qA); a.quaternion.identity().slerp(qB, kb);
+      }
+    }
     { const br = reduceMotion ? 0 : Math.sin(t * 1.7); for (const a of abs) a.scale.set(.046 * (1 + .05 * br), .042 * (1 + .05 * br), .022 * (1 + .3 * br)); } // abs swell and settle with the breath, in place
     // biceps: as the elbow closes in a flexing pose, the muscle shortens and rises into a peak on the side the forearm folds to
     peakK += ((p.peak || 0) - peakK) * (1 - Math.exp(-dt * 5));
