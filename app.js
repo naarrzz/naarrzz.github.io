@@ -13,6 +13,8 @@ const SECTIONS = [
   { id: 'coaching', label: 'Coaching page', short: 'Coaching', sub: 'live', c: '#D93D1A', video: 'media/coaching.mp4' },
   { id: 'posing', label: 'Posing coach', short: 'Posing', sub: 'soon' },
   { id: 'ops', label: 'Supplement ops agent', short: 'Ops agent', sub: 'repo live', c: '#34C759' },
+  { id: 'hq', label: 'LifeOS HQ', short: 'HQ', sub: 'daily use', c: '#BF5AF2' },
+  { id: 'tanod', label: 'TANOD', short: 'TANOD', sub: 'thesis', c: '#FF453A' },
   { id: 'experience', label: 'Experience and skills', short: 'Experience', sub: 'intern, 2026' },
   { id: 'contact', label: 'Contact', short: 'Contact', sub: 'say hi' },
 ];
@@ -394,6 +396,8 @@ function makeStage() {
     coaching: { cam: [0, .06, 4.7], ...seq([['frontDouble', 'Front double biceps', 4.2], ['sideChest', 'Side chest', 4], ['victory', 'Classic pose', 4]]) },
     posing: { cam: [.12, .06, 4.9], sway: .22, ...seq([['frontDouble', 'Front double biceps', 3.2], ['latSpread', 'Front lat spread', 3.2], ['sideChest', 'Side chest', 3.2], ['backDouble', 'Back double biceps', 3.2], ['backLat', 'Back lat spread', 3.2], ['absThigh', 'Abs and thigh', 3.2], ['mostMuscular', 'Most muscular', 3.2]]) },
     ops: { cam: [.4, .1, 4.8], ...seq([['thinking', 'Reading the numbers', 4.2], ['pointing', 'Flagging a low stock', 3.4]]) },
+    hq: { cam: [-.35, .12, 4.8], ...seq([['typing', 'Planning the day', 4], ['pointing', 'Ticking the Top 3', 3.4], ['thinking', 'Asking Claude', 3.6]]) },
+    tanod: { cam: [.3, .1, 4.8], ...seq([['thinking', 'Watching the feeds', 4], ['pointing', 'Blocking the attacker', 3.4], ['typing', 'Checking the logs', 3.4]]) },
     experience: { cam: [.62, .16, 4.9], ...seq([['typing', 'Patching a cloud VM', 5], ['thinking', 'Finding the root cause', 3.6], ['typing', 'Closing the ticket', 3.4]]) },
     contact: { cam: [.2, .08, 4.7], ...seq([['wave', 'Waving', 60]]) },
   };
@@ -738,6 +742,80 @@ function makeStage() {
     [.9, .7, .32, .8, .16, .6].forEach((h, i) => { const b = w.B(.14, 1, .01, -.52 + i * .21, 1.42, .04, w.mat(h < .4 ? 0xff453a : 0x34c759, { glow: 1.5 }), ds); w.tick(t => { const gk = Math.min(1, Math.max(.02, (t * .9 - i * .15) % 6)); b.scale.y = h * .6 * gk; b.position.y = 1.42 + h * .3 * gk; }); });
     w.label('days of cover', -.25, 2.08, .05, { size: .06, parent: ds, tone: 'raw' });
     drift(w, [['row 214: unknown SKU → rejected', -1.5, 1.7, -1.6, { size: .075 }], ['reorder WHEY-2KG × 40 · approve?', 1.2, 2.8, -2.6, { size: .075, tone: 'acc' }], ['demo data', 0, 3.3, -3.6, { size: .085 }]], 1.0);
+  });
+
+  // LifeOS HQ: a calm studio. Note cards (the vault) on the left, small agents carrying notes up to a glass dashboard with five coloured tiles.
+  mkWorld('hq', { floor: 0x2c2c33, floorRough: .35, floorMetal: .3, floorTex: 'tile', floorRep: 20, acc: 0xbf5af2 }, w => {
+    const dark = w.mat(0x1c1c22, DARK), steel = w.mat(0x8b8f98, STEEL), alu = w.mat(0xb9bcc4, { rough: .3, metal: .9 });
+    w.B(11, 4, .2, 0, 2, -3.8, w.mat(0x2a2833, { rough: .95, map: 'plaster', rep: 2 }));
+    for (const x of [-2.4, 0, 2.4]) w.B(1.3, .03, .16, x, 3.4, -1.6, w.mat(0xf1e9ff, { glow: 1.3 }));
+    const SELF = [0x30d158, 0xff9f0a, 0x0a84ff, 0xffd60a, 0xbf5af2];
+    // the glass dashboard: five self tiles, a Top 3 list and a dock
+    const dash = w.group(.1, 1.9, -3.35); dash.scale.setScalar(.72);
+    w.M(new THREE.PlaneGeometry(3.5, 2.0), 0, 0, .06, w.beam(0xdfe6ff, .05), dash);
+    w.B(3.44, 1.94, .02, 0, 0, -.02, w.mat(0x15151c, { rough: .4 }), dash);
+    SELF.forEach((c, i) => { const t = w.B(.56, .5, .012, -1.3 + i * .65, .5, .03, w.mat(c, { glow: .55 }), dash); w.B(.36, .03, .004, -1.36 + i * .65, .62, .04, w.mat(0xffffff, { glow: 1 }), dash);
+      w.tick(tt => { t.scale.y = 1 + Math.sin(tt * 1.2 + i) * .03; }); });
+    for (let r = 0; r < 3; r++) { w.B(.06, .06, .006, -1.45, -.08 - r * .2, .035, w.mat(r ? 0x6e6e73 : 0x30d158, { glow: r ? .3 : 1.4 }), dash); w.B(.9 - r * .18, .04, .004, -.9 + -(r * .09), -.08 - r * .2, .035, w.mat(0x9a9aa3, { rough: .6 }), dash); }
+    [.5, .8, .35, .9, .6, .7].forEach((h, i) => w.B(.1, .5 * h, .004, .4 + i * .16, -.42 + .25 * h, .035, w.mat(SELF[i % 5], { glow: 1.2 }), dash));
+    w.B(1.6, .14, .01, 0, -.8, .035, w.mat(0x3a3a44, { rough: .3 }), dash);
+    for (let i = 0; i < 8; i++) w.S(.035, -.63 + i * .18, -.8, .045, w.mat(i === 2 ? 0xbf5af2 : 0xd8d8de, { glow: i === 2 ? 1.6 : .4 }), dash);
+    w.label('LifeOS HQ', -1.3, .9, .04, { size: .08, parent: dash, tone: 'raw' });
+    // the vault: a stack of note cards on a low table
+    const vault = w.group(-1.75, 0, -1.6, w.g, .5);
+    w.B(1.0, .04, .6, 0, .7, 0, w.mat(0x8a6a4c, { rough: .55, map: 'wood', rep: 1 }), vault); for (const x of [-.44, .44]) for (const z of [-.24, .24]) w.B(.04, .7, .04, x, .35, z, steel, vault);
+    for (let i = 0; i < 9; i++) w.B(.34, .012, .24, -.2 + (i % 3) * .2 + rnd(i, 4) * .04, .73 + Math.floor(i / 3) * .014, (rnd(i, 9) - .5) * .12, w.mat(0xf4f1ea, { rough: .8 }), vault);
+    w.label('vault · markdown notes', -.4, 1.0, 0, { size: .06, parent: vault, tone: 'raw' });
+    // agents: small glowing bots carrying a note from the vault up to the dashboard
+    const from = new THREE.Vector3(-1.75, 1.0, -1.6), to = new THREE.Vector3(.1, 1.9, -3.2);
+    for (let i = 0; i < 3; i++) {
+      const bot = w.group(0, 0, 0); w.S(.08, 0, 0, 0, w.mat(SELF[[1, 2, 4][i]], { glow: 1.4 }), bot); w.B(.12, .01, .09, 0, -.1, 0, w.mat(0xf4f1ea, { rough: .8 }), bot);
+      w.tick(t => { const u = (t * .16 + i / 3) % 1, k = u * u * (3 - 2 * u); bot.position.lerpVectors(from, to, k); bot.position.y += Math.sin(u * Math.PI) * .9; bot.visible = u < .97; });
+    }
+    w.line([from, new THREE.Vector3(-.8, 2.5, -2.4), to], w.lineMat(0xbf5af2, .25));
+    // a phone on a stand with a widget, beside the figure
+    const ph = w.group(1.25, 0, -.9, w.g, -.5); w.C(.02, .9, 0, .45, 0, steel, { parent: ph, seg: 8 }); w.C(.18, .02, 0, .01, 0, steel, { parent: ph, seg: 16 });
+    w.B(.22, .44, .02, 0, 1.1, 0, dark, ph); w.B(.19, .4, .004, 0, 1.1, .012, w.mat(0x101018, { rough: .3 }), ph);
+    w.B(.16, .1, .004, 0, 1.22, .016, w.mat(0x30d158, { glow: .8 }), ph); w.B(.075, .075, .004, -.04, 1.09, .016, w.mat(0xff9f0a, { glow: .8 }), ph); w.B(.075, .075, .004, .04, 1.09, .016, w.mat(0x0a84ff, { glow: .8 }), ph);
+    w.B(.6, .02, .4, -1.15, 1.02, .5, w.mat(0xb08a62, { rough: .55, map: 'wood', rep: 1 })); w.B(.34, .016, .23, -1.15, 1.04, .5, alu);
+    drift(w, [['agents write, HQ reads', -1.3, 3.1, -2.4, { size: .085, tone: 'acc' }], ['- [x] Top 3 · ticked in the note', 1.9, 2.6, -2.2, { size: .07 }], ['demo · no real data', 0, 3.5, -3.5, { size: .075 }]], 1.0);
+  });
+
+  // TANOD: a camera security room. Two cameras, a Pi gateway, and attack packets stopped at a red wall while the feeds keep running.
+  mkWorld('tanod', { floor: 0x24272e, floorRough: .7, floorTex: 'concrete', floorRep: 8, acc: 0xff453a }, w => {
+    const dark = w.mat(0x15181e, DARK), steel = w.mat(0x8b8f98, STEEL), white = w.mat(0xeceef2, { rough: .45 });
+    w.B(11, 4, .2, 0, 2, -3.7, w.mat(0x2b2f38, { rough: .95, map: 'plaster', rep: 2 }));
+    for (const x of [-2.4, 0, 2.4]) w.B(1.2, .03, .14, x, 3.4, -1.6, w.mat(0xdfeaff, { glow: 1.1 }));
+    // monitor wall: two live feeds, a status strip
+    const wall = w.group(-.1, 1.85, -3.45); wall.scale.setScalar(.78); w.B(3.2, 1.6, .06, 0, 0, 0, dark, wall);
+    [[-.78, 'CAM-01 · Wi-Fi'], [.78, 'CAM-02 · wired CCTV']].forEach(([x, name], i) => {
+      w.B(1.46, .98, .01, x, .18, .035, w.mat(0x1e3a30, { glow: .35 }), wall);
+      for (let k = 0; k < 4; k++) w.B(.25 + rnd(k, i + 2) * .5, .18, .006, x - .4 + rnd(k, i + 5) * .6, .02 + k * .1, .042, w.mat(0x4f8a6c, { glow: .5 }), wall);
+      const rec = w.S(.025, x + .62, .58, .045, w.mat(0xff453a, { glow: 2 }), wall); w.tick(t => { rec.visible = (t * 1.2 + i) % 1 < .6; });
+      w.label(name, x - .66, .55, .045, { size: .045, parent: wall, tone: 'raw' });
+    });
+    const strip = w.B(3.0, .2, .01, 0, -.56, .035, w.mat(0x3a1414, { glow: .4 }), wall);
+    w.label('ATTACK BLOCKED · attacker MAC banned · camera still recording', -1.42, -.52, .045, { size: .045, parent: wall, tone: 'raw' });
+    w.tick(t => { strip.scale.y = .2 * (1 + Math.max(0, Math.sin(t * 3)) * .25); });
+    // two cameras on the side walls
+    const cam = (x, z, ry) => { const g = w.group(x, 2.6, z, w.g, ry); w.B(.08, .3, .08, 0, .15, 0, steel, g); w.B(.42, .18, .2, 0, 0, .15, white, g); w.C(.07, .06, 0, 0, .27, dark, { parent: g, axis: 'x', seg: 16 }); w.S(.018, .16, .06, .26, w.mat(0x30d158, { glow: 2 }), g); return g; };
+    cam(-3.0, -2.2, .7); cam(3.0, -2.4, -.7);
+    // the Pi gateway on a small rack shelf
+    const pi = w.group(2.0, 0, -1.2, w.g, -.4);
+    w.B(.9, .05, .5, 0, .9, 0, w.mat(0x3a3d47, { rough: .5, metal: .4 }), pi); for (const x of [-.4, .4]) w.B(.05, .9, .05, x, .45, 0, steel, pi);
+    w.B(.36, .06, .26, 0, .955, 0, w.mat(0x1f7a3a, { rough: .6 }), pi); w.B(.12, .03, .12, -.06, .99, 0, w.mat(0x22252d, { rough: .4, metal: .6 }), pi);
+    for (let i = 0; i < 3; i++) w.B(.05, .04, .06, .14, .985, -.08 + i * .08, steel, pi);
+    const led = w.S(.015, -.15, .99, .1, w.mat(0x30d158, { glow: 2.4 }), pi); w.tick(t => { led.visible = (t * 4) % 1 < .5; });
+    w.label('Pi 5 gateway', -.3, 1.2, 0, { size: .06, parent: pi, tone: 'raw' });
+    // a red wall the attack packets hit; good traffic passes through in green
+    const shield = w.M(new THREE.PlaneGeometry(2.2, 2.2), -1.9, 1.3, -.9, w.beam(0xff453a, .1)); shield.rotation.y = .9;
+    w.tick(t => { shield.scale.setScalar(1 + Math.sin(t * 2.4) * .03); });
+    const out = new THREE.Vector3(-3.6, 1.4, .4), hit = new THREE.Vector3(-1.9, 1.3, -.9), camP = new THREE.Vector3(-3.0, 2.6, -2.2);
+    for (let i = 0; i < 4; i++) { const p = w.S(.045, 0, 0, 0, w.mat(0xff453a, { glow: 2.2 })); w.tick(t => { const u = (t * .5 + i / 4) % 1; p.position.lerpVectors(out, hit, u); p.scale.setScalar(.045 * (u > .9 ? (1 - u) * 10 : 1)); }); }
+    const piP = new THREE.Vector3(2.0, 1.0, -1.2);
+    for (let i = 0; i < 3; i++) { const p = w.S(.03, 0, 0, 0, w.mat(0x30d158, { glow: 2 })); w.tick(t => { p.position.lerpVectors(camP, piP, (t * .3 + i / 3) % 1); }); }
+    w.line([camP, piP], w.lineMat(0x30d158, .2));
+    drift(w, [['A1 port scan → Suricata', -2.0, 2.9, -1.6, { size: .07 }], ['Isolation Forest · risk 87', 1.4, 3.0, -2.2, { size: .07, tone: 'acc' }], ['block by MAC, not the camera', .1, 3.45, -3.2, { size: .08 }]], 1.0);
   });
 
   // 7. Experience: cloud work. The servers are VMs in the cloud, so the job is a laptop, a standing desk and a status wall.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Narz Alcaide — Apps, automations and AI agents</title>
-<meta name="description" content="Narz Alcaide turns manual work into apps, automations and AI agents, with a cloud and security background. Projects: Flex and Count, Time Log, a coaching sales page and a supplement ops agent.">
+<meta name="description" content="Narz Alcaide turns manual work into apps, automations and AI agents, with a cloud and security background. Projects: Flex and Count, Time Log, a coaching sales page, a supplement ops agent, LifeOS HQ (a personal dashboard with AI agents) and TANOD (an IoT camera security gateway).">
 <meta property="og:title" content="Narz Alcaide — Apps, automations and AI agents">
 <meta property="og:description" content="I turn manual work into apps, automations and AI agents. Cloud and security background. Projects, live apps and repos.">
 <meta property="og:type" content="website">
@@ -200,6 +200,57 @@
     <p>On 90 days of demo data it flags 5 SKUs to reorder and 1 dead stock, and finds that paydays bring about 82% more revenue than other days. The weekly report is estimated to drop from about two hours of manual work to a few minutes. Next: the weekly agents on a schedule, the Looker Studio dashboard and a demo video.</p>
   </section>
 
+  <section id="hq" data-pose="Planning the day">
+    <p class="kicker">Project · daily use</p>
+    <h2>LifeOS HQ</h2>
+    <p class="tag">One screen for the five roles I juggle. Agents write to my notes, and HQ turns them into actions.</p>
+    <dl class="meta">
+      <div><dt>Tech</dt><dd>Vanilla JavaScript modules in a Claude artifact installed as a Mac app (local file access), a Markdown vault as the database, Google Calendar, Gmail and Sheets connectors, Claude tool use for the Ask panel, n8n with the Instagram Graph API, SwiftUI and WidgetKit for the iPhone app</dd></div>
+      <div><dt>Data</dt><dd>My real notes, so the repo is private and holds code only. A public demo with sample data is planned.</dd></div>
+      <div><dt>Status</dt><dd>In daily use since November 28, 2026 · iPhone app v0.1.0 in testing</dd></div>
+    </dl>
+    <h3>Problem</h3>
+    <p>I coach, make content, work in cloud security, build apps and study. Plans, to-dos and content lived across dozens of notes, and scheduled AI agents kept writing more. To know what to do next I had to open five apps.</p>
+    <h3>What I built</h3>
+    <p>A dashboard over my Markdown notes. Today shows the Top 3, the day's focus, countdowns, calendar and mail. Needs you collects coaching leads, check-ins, deadlines and unsorted inbox items. There is a content pipeline from idea to posted, projects grouped by role, metrics (weight trend, posting streak, Instagram and Facebook insights, Time Log hours), people and the agents' last runs. Every action happens in HQ and writes back to the note: ticking a box, sorting an inbox item, editing a note, logging a post. An Ask Claude panel can search and read the notes and add to-dos. A SwiftUI iPhone app with a Top 3 widget and deadline notifications reads the same notes.</p>
+    <h3>How I worked with AI</h3>
+    <ul>
+      <li>Agents write, HQ reads. Scheduled agents draft the morning brief, the weekly content plan and the weekly review. The app never makes up data: a missing source shows "unknown", not 0.</li>
+      <li>Careful writes: HQ re-reads a note before changing a line, and warns instead of overwriting if the note changed in the meantime.</li>
+      <li>Two-way sync: a tick in HQ ticks the same line in the note, and edits from my phone show up within seconds.</li>
+      <li>Private by design. GitHub Pages would make the URL public, so the real app runs on my Mac over local files instead of on a server.</li>
+    </ul>
+    <h3>Result</h3>
+    <p>Built in about two days and used every day since. Next: test the iPhone app on a real device and publish a demo with fake data.</p>
+  </section>
+
+  <section id="tanod" data-pose="Watching the feeds">
+    <p class="kicker">Project · thesis prototype</p>
+    <h2>TANOD</h2>
+    <p class="tag">An IoT security gateway that protects IP cameras by blocking the attacker, not the camera.</p>
+    <p class="badges">
+      <a class="badge" style="--b:#59636E" href="https://github.com/naarrzz/tanod"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-2-11-4 14"/></svg>Repo</a>
+    </p>
+    <dl class="meta">
+      <div><dt>Tech</dt><dd>Raspberry Pi 5, Python, Suricata, scikit-learn Isolation Forest, nftables and hostapd, a FastAPI and SQLite dashboard, Telegram bot alerts, pytest</dd></div>
+      <div><dt>Team</dt><dd>Three-person engineering thesis. I built all the software; my teammates handle the hardware.</dd></div>
+      <div><dt>Status</dt><dd>Chapters 1 to 3 defended November 2026 · 85 tests passing · hardware build and attack tests next</dd></div>
+    </dl>
+    <h3>Problem</h3>
+    <p>Cheap Wi-Fi and wired IP cameras are easy targets: port scans, password guessing, floods, ARP spoofing, or a hijacked camera quietly sending video out. Most homes and small offices have nothing watching the camera network.</p>
+    <h3>What I built</h3>
+    <p>The Pi runs the cameras' network and reads packet headers, never the video. Three detectors work together: Suricata rules for known attacks, an Isolation Forest per camera trained on that camera's normal traffic (ten features per 2-second window), and an IP-to-MAC binding check for spoofing and MAC cloning. When an attack is confirmed, the gateway bans the attacker's MAC address with nftables and the access point's deny list, so the camera keeps recording. The owner sees it on a dashboard with live camera tiles and gets a plain-language Telegram alert.</p>
+    <h3>How I worked with AI</h3>
+    <ul>
+      <li>I wrote the attack list first (nine attacks) and a simulator that prints which detector catches each one, so gaps stay visible. One command-server beacon is still missed, and the README says so.</li>
+      <li>Firewall actions are a dry run by default. A real block needs root and an explicit setting.</li>
+      <li>Attack tests follow a written safety rule: only our own cameras, only on an isolated test network.</li>
+      <li>Panel feedback at the defense changed the design: we dropped the sensor nodes and focused on cameras.</li>
+    </ul>
+    <h3>Result</h3>
+    <p>Defended with a working demo that runs on a laptop with simulated traffic and on a Kali VM lab with real traffic. Next: the Pi 5 build, a week of baseline capture and the attack tests.</p>
+  </section>
+
   <section id="experience" data-pose="At ease">
     <p class="kicker">Experience and skills</p>
     <h2>Technical Solutions Consultant Intern, Cybersecurity</h2>
@@ -240,6 +291,6 @@
 <nav class="dock glass" aria-label="Sections"></nav>
 
 <noscript><style>.panel section{display:block!important}#stage,.hud,.zoom,.dock,.blobs{display:none}body{overflow:auto!important}</style></noscript>
-<script type="module" src="app.js?v=30"></script>
+<script type="module" src="app.js?v=31"></script>
 </body>
 </html>
