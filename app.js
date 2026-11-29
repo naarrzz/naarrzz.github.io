@@ -15,7 +15,7 @@ const SECTIONS = [
   { id: 'ops', label: 'Supplement ops agent', short: 'Ops agent', sub: 'repo live', c: '#34C759' },
   { id: 'hq', label: 'LifeOS HQ', short: 'HQ', sub: 'daily use', c: '#BF5AF2' },
   { id: 'tanod', label: 'TANOD', short: 'TANOD', sub: 'thesis', c: '#FF453A' },
-  { id: 'experience', label: 'Experience and skills', short: 'Experience', sub: 'intern, 2026' },
+  { id: 'experience', label: 'Experience and skills', short: 'Experience', sub: 'consultant, Dec' },
   { id: 'contact', label: 'Contact', short: 'Contact', sub: 'say hi' },
 ];
 const byId = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
@@ -778,6 +778,7 @@ function makeStage() {
     w.B(.22, .44, .02, 0, 1.1, 0, dark, ph); w.B(.19, .4, .004, 0, 1.1, .012, w.mat(0x101018, { rough: .3 }), ph);
     w.B(.16, .1, .004, 0, 1.22, .016, w.mat(0x30d158, { glow: .8 }), ph); w.B(.075, .075, .004, -.04, 1.09, .016, w.mat(0xff9f0a, { glow: .8 }), ph); w.B(.075, .075, .004, .04, 1.09, .016, w.mat(0x0a84ff, { glow: .8 }), ph);
     w.B(.6, .02, .4, -1.15, 1.02, .5, w.mat(0xb08a62, { rough: .55, map: 'wood', rep: 1 })); w.B(.34, .016, .23, -1.15, 1.04, .5, alu);
+    for (const x of [-.27, .27]) for (const z of [-.17, .17]) w.B(.03, 1.01, .03, -1.15 + x, .505, .5 + z, steel); // desk legs
     drift(w, [['agents write, HQ reads', -1.3, 3.1, -2.4, { size: .085, tone: 'acc' }], ['- [x] Top 3 · ticked in the note', 1.9, 2.6, -2.2, { size: .07 }], ['demo · no real data', 0, 3.5, -3.5, { size: .075 }]], 1.0);
   });
 
