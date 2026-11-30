@@ -871,7 +871,7 @@ function makeStage() {
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, .22, -.12, .02, -.12, 0, 0, -.08, 0, 0, .22, 0, 0, -.08, .12, .02, -.12, 0, 0, .22, 0, -.06, -.1, 0, 0, -.08]), 3)); pg.computeVertexNormals();
     const pm = w.mat(0xf4f1ea, { rough: .8 }); pm.side = THREE.DoubleSide;
     for (let i = 0; i < 4; i++) { const p = w.M(pg, 0, 0, 0, pm); w.tick(t => { const a = t * (.5 + i * .08) + i * 1.6, r = 1.9 + i * .25; p.position.set(Math.cos(a) * r, 1.5 + i * .3 + Math.sin(t * 1.3 + i) * .15, Math.sin(a) * r * .7 - .9); p.rotation.set(Math.sin(t * 1.3 + i) * .2, -a, .35); }); }
-    [['github.com/naarrzz', '#111111'], ['LinkedIn', '#0A66C2'], ['Email', '#D93D1A'], ['Open to work', '#248A3D']].forEach(([txt, bg], i) => { const s = w.label(txt, -1.5 + i * 1.0, 2.75 + (i % 2) * .22, -3.2, { bg, sans: true, weight: 700, size: .075, tone: 'raw', o: .95 }); w.tick(t => { s.position.y = 2.75 + (i % 2) * .22 + Math.sin(t * .8 + i) * .04; }); });
+    [['narzangelo.com', '#111111'], ['LinkedIn', '#0A66C2'], ['Email', '#D93D1A'], ['Open to work', '#248A3D']].forEach(([txt, bg], i) => { const s = w.label(txt, -1.5 + i * 1.0, 2.75 + (i % 2) * .22, -3.2, { bg, sans: true, weight: 700, size: .075, tone: 'raw', o: .95 }); w.tick(t => { s.position.y = 2.75 + (i % 2) * .22 + Math.sin(t * .8 + i) * .04; }); });
   });
 
   /* --- camera and interaction --- */
