@@ -9,8 +9,13 @@ const NAMES = [ // [POSE key, button label]
 ];
 const STYLE = `
 .play { position: fixed; z-index: 4; bottom: 22px; left: var(--mid, 50%); width: 0; height: 36px; } /* a point in the middle of the free strip between the two cards */
-.play-pill { position: absolute; right: 46px; bottom: 0; padding: 3px; border-radius: 99px; }
-.play-btn { display: block; height: 30px; padding: 0 16px; border: 0; border-radius: 99px; font: 600 13px/1 var(--font, system-ui); color: var(--ink, inherit); background: transparent; cursor: pointer; }
+.play-row { position: absolute; right: 46px; bottom: 0; }
+.play-pill { padding: 3px; border-radius: 99px; }
+.play-pill.normal { display: none; position: absolute; bottom: 0; left: calc(100% + 8px); } /* Back to normal, beside Play while the menu is open; Play itself stays put */
+.play.open .play-pill.normal { display: block; }
+body.play-open .zoom { transform: translateX(calc(-50% + 140px)); } /* makes room for it */
+@media (max-width: 1240px) { body.play-open .zoom { display: none; } } /* no room for all three between the cards; scroll and pinch still zoom */
+.play-btn { display: block; height: 30px; padding: 0 16px; border: 0; border-radius: 99px; font: 600 13px/1 var(--font, system-ui); white-space: nowrap; color: var(--ink, inherit); background: transparent; cursor: pointer; }
 .play-btn:hover { background: rgba(128,128,128,.18); }
 .play-btn[aria-expanded="true"] { background: rgba(128,128,128,.22); }
 .play-btn.glass { background: transparent; }
@@ -21,17 +26,18 @@ const STYLE = `
 .play-grid button { border: 0; border-radius: 99px; padding: 8px 12px; font: 600 12.5px/1.1 var(--font, system-ui); color: var(--ink, inherit); background: rgba(128,128,128,.16); cursor: pointer; }
 .play-grid button:hover { background: rgba(128,128,128,.28); }
 .play-grid button[aria-pressed="true"] { background: var(--ink, #111); color: var(--page, #fff); }
-.play-grid button.normal { background: transparent; box-shadow: inset 0 0 0 1px rgba(128,128,128,.4); }
 .play-note { margin: 10px 2px 0; font: 500 11.5px/1.35 var(--font, system-ui); color: var(--soft, #777); }
 body.plain .play { display: none; }
 @media (max-width: 980px) {
   .play { position: absolute; z-index: 5; bottom: auto; left: auto; right: max(14px, var(--side, 0px)); top: calc(var(--stage, 40svh) - 58px); }
-  .play-pill { right: 0; left: auto; }
+  .play-row { right: 0; }
+  .play-pill.normal { left: auto; right: calc(100% + 8px); }
   .play-btn { height: 36px; }
   .play-grid { max-height: none; overflow: visible; }
   .play-menu { bottom: auto; left: auto; right: 0; top: 50px; width: min(360px, calc(100vw - 28px)); }
   .play-note.desk { display: none; }
 }
+@media (max-width: 350px) { .play-btn { padding: 0 10px; } } /* clear of the joystick */
 `;
 
 export function createPlay({ THREE, POSE, J, camera, canvas, isPhone, D, onPick }) {
@@ -45,18 +51,16 @@ export function createPlay({ THREE, POSE, J, camera, canvas, isPhone, D, onPick 
   const root = document.createElement('div'); root.className = 'play';
   root.innerHTML = `<div class="play-menu glass" id="play-menu" role="group" aria-label="Pose buttons"><h3>Pick a pose</h3><div class="play-grid"></div>
     <p class="play-note desk">Your cursor moves the head too.</p></div>
-    <div class="play-pill glass"><button type="button" class="play-btn" aria-expanded="false" aria-controls="play-menu">Play</button></div>`;
+    <div class="play-row"><div class="play-pill glass"><button type="button" class="play-btn" aria-expanded="false" aria-controls="play-menu">Play</button></div><div class="play-pill normal glass"><button type="button" class="play-btn">Back to normal</button></div></div>`;
   document.body.append(root);
-  const btn = root.querySelector('.play-btn'), grid = root.querySelector('.play-grid');
+  const btn = root.querySelector('[aria-controls]'), grid = root.querySelector('.play-grid');
   const buttons = new Map();
   for (const [key, label] of NAMES) {
     if (!POSE[key]) continue;
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => pick(key)); grid.append(b); buttons.set(key, b);
   }
-  const back = document.createElement('button'); back.type = 'button'; back.className = 'normal'; back.textContent = 'Back to normal';
-  back.addEventListener('click', () => { release(); window.dispatchEvent(new CustomEvent('figure:normal')); }); // play-walk.js sends the figure home
-  grid.append(back);
+  root.querySelector('.normal button').addEventListener('click', () => { release(); window.dispatchEvent(new CustomEvent('figure:normal')); }); // play-walk.js sends the figure home
 
   function mark() { for (const [k, b] of buttons) b.setAttribute('aria-pressed', String(k === st.held)); }
   function pick(key) { st.held = key; mark(); window.dispatchEvent(new CustomEvent('figure:pose')); if (onPick) onPick(key); }

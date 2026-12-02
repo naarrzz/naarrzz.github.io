@@ -1,7 +1,7 @@
 // Pose lab: a jointed figure on a 3D stage, drawn the way Flex and Count draws a body
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
-import { createPlay } from './play-pose.js?v=3';
+import { createPlay } from './play-pose.js?v=4';
 import { makeWalk } from './play-walk.js?v=3';
 
 const D = Math.PI / 180;
