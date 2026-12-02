@@ -116,7 +116,7 @@ const STYLE = `
 @media (max-width: 980px) {
   body.play-open:not(.plain) .stick { display: block; }
   body.play-open .hint { display: none; } /* no room for it next to the joystick */
-  .stick { --d: 104px; position: absolute; z-index: 5; right: max(14px, var(--side, 0px)); top: calc(var(--stage, 40svh) - var(--d) - 12px); width: var(--d); height: var(--d); border-radius: 50%; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .stick { --d: 104px; position: absolute; z-index: 5; left: max(14px, var(--side, 0px)); top: calc(var(--stage, 40svh) - var(--d) - 12px); width: var(--d); height: var(--d); border-radius: 50%; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   .stick svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--soft, #777); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .stick i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: var(--ink, #111); opacity: .85; transition: transform .2s; }
   .stick.on i { transition: none; opacity: 1; }

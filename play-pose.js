@@ -25,11 +25,11 @@ const STYLE = `
 .play-note { margin: 10px 2px 0; font: 500 11.5px/1.35 var(--font, system-ui); color: var(--soft, #777); }
 body.plain .play { display: none; }
 @media (max-width: 980px) {
-  .play { position: absolute; z-index: 5; bottom: auto; left: max(14px, var(--side, 0px)); top: calc(var(--stage, 40svh) - 58px); }
-  .play-pill { right: auto; left: 0; }
+  .play { position: absolute; z-index: 5; bottom: auto; left: auto; right: max(14px, var(--side, 0px)); top: calc(var(--stage, 40svh) - 58px); }
+  .play-pill { right: 0; left: auto; }
   .play-btn { height: 36px; }
   .play-grid { max-height: none; overflow: visible; }
-  .play-menu { bottom: auto; left: 0; top: 50px; width: min(360px, calc(100vw - 28px)); }
+  .play-menu { bottom: auto; left: auto; right: 0; top: 50px; width: min(360px, calc(100vw - 28px)); }
   .play-note.desk { display: none; }
 }
 `;
