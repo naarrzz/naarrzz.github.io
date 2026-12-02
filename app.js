@@ -1067,7 +1067,7 @@ function makeStage() {
   });
 
   /* --- camera and interaction --- */
-  const cam = { yaw: -.5, pitch: .1, dist: 9, tYaw: -.2, tPitch: .08, tDist: 4.7, drag: 0, dragPitch: 0 };
+  const cam = { yaw: -.5, base: -.5, pitch: .1, dist: 9, tYaw: -.2, tPitch: .08, tDist: 4.7, drag: 0, dragPitch: 0 };
   let dragging = false, lx = 0, ly = 0, dragged = false;
   canvas.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => {
@@ -1125,7 +1125,7 @@ function makeStage() {
     walk.reset();
     stId = STATES[id] ? id : 'about'; st = STATES[stId]; tState = 0; reps = 0; repDown = { L: true, R: true };
     hud.reps.querySelector('b').textContent = '0';
-    cam.tYaw = st.cam[0]; cam.tPitch = st.cam[1]; cam.tDist = st.cam[2]; cam.drag = 0; cam.dragPitch = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); // after full turns, come back the short way
+    cam.tYaw = st.cam[0]; cam.tPitch = st.cam[1]; cam.tDist = st.cam[2]; cam.drag = 0; cam.dragPitch = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); cam.base = cam.yaw; // after full turns, come back the short way
     if (isPhone()) cam.zoom = 1; // no zoom buttons there to undo a pinch
     showVideo(id);
     trailInit = false;
@@ -1171,28 +1171,57 @@ function makeStage() {
 
   // Turning the view brings walls and big props between the camera and the figure: hide those, like a dollhouse with one side open.
   // Layers, not .visible, because some props blink through .visible.
-  function clearView(w, yaw) {
+  function clearView(w, yaw, dist) {
     if (!w.parts) {
-      const box = new THREE.Box3(), inv = new THREE.Matrix4(); w.g.updateMatrixWorld(true); inv.copy(w.g.matrixWorld).invert();
-      w.parts = w.g.children.map(o => {
-        const c = box.setFromObject(o).isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()).applyMatrix4(inv);
-        const r = box.isEmpty() ? 0 : Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
-        return { o, c, off: c.clone().sub(o.position), hid: false, r, tall: r > .12 && r < 1.4 && box.max.y - box.min.y > 1.2 && box.min.y < .5 };
+      // measured with the room unturned, so the boxes line up with its walls
+      const box = new THREE.Box3(), inv = new THREE.Matrix4(), ry = w.g.rotation.y;
+      w.g.rotation.y = 0; w.g.updateMatrixWorld(true); inv.copy(w.g.matrixWorld).invert();
+      const bits = [];
+      for (const o of w.g.children) {
+        const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) continue;
+        b.applyMatrix4(inv); if (b.max.y < .4) continue; // the floor, rugs, mats and stage are never in the way
+        bits.push({ os: [o], b, flat: o.isLine || o.isSprite, lone: o.isLine || o.isSprite || o.isLineSegments || b.max.x - b.min.x > 3 || b.min.y > 2.1 });
+      }
+      // pieces that touch are one prop (a rack and its bar, a desk and its legs), so they hide together
+      for (let i = 0; i < bits.length; i++) for (let j = i + 1; j < bits.length && !bits[i].lone; j++) {
+        if (bits[j].lone || !box.copy(bits[i].b).expandByScalar(.02).intersectsBox(bits[j].b)) continue;
+        bits[i].os.push(...bits[j].os); bits[i].b.union(bits[j].b); bits.splice(j, 1); j = i;
+      }
+      w.parts = bits.map(({ os, b, flat }) => {
+        const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.hypot(s.x, s.z) / 2;
+        return {
+          os, off: c.clone().sub(os[0].position), c, hx: s.x / 2, hz: s.z / 2, hid: false, tall: r > .12 && r < 1.4 && s.y > 1.2 && b.min.y < .5,
+          slim: flat || b.max.y < .85 || b.min.y > 2.1, // too low, high or thin to cover the figure
+          small: r < .12 || s.y < .1 || (r < .4 && s.y < .65), // covers it only from right in front of the camera
+        };
       });
+      w.g.rotation.y = ry; w.g.updateMatrixWorld(true);
     }
     const sx = Math.sin(yaw), sz = Math.cos(yaw);
     // where the figure stands in this room, and how far it has walked from its spot (0 to 1)
     const rc = Math.cos(w.g.rotation.y), rs = Math.sin(w.g.rotation.y), fx = fig.position.x * rc - fig.position.z * rs, fz = fig.position.x * rs + fig.position.z * rc, away = Math.min(1, Math.hypot(fx, fz));
+    // seen from above: is the camera right beside this prop, or does its line to the figure pass through it?
+    const crosses = (q, dx, dz) => {
+      const pad = q.hid ? .5 : .3; let a = 0, b = dist;
+      if (!q.small && Math.hypot(Math.max(0, Math.abs(dx - dist * sx) - q.hx), Math.max(0, Math.abs(dz - dist * sz) - q.hz)) < pad * 3) return true;
+      for (const [d, v, h] of [[dx, sx, q.hx + pad], [dz, sz, q.hz + pad]]) {
+        if (Math.abs(v) < 1e-5) { if (Math.abs(d) > h) return false; continue; }
+        const p = (d - h) / v, n = (d + h) / v; a = Math.max(a, Math.min(p, n)); b = Math.min(b, Math.max(p, n));
+      }
+      return a <= b;
+    };
     for (const q of w.parts) {
-      q.c.copy(q.off).add(q.o.position);
+      q.c.copy(q.off).add(q.os[0].position);
       const dx = q.c.x - fx, dz = q.c.z - fz, back = q.c.z < -2.3;
+      if (q.slim && !back && !q.hid) continue;
       const near = (back ? 0 : dx * sx) + dz * sz; // what hangs on the back wall goes together with it
-      const m = back ? 1 - away * (1 - Math.min(1, Math.abs(dz) * .26)) : 1; // close to the back wall, it gets in the way sooner
-      let hid = near > (q.hid ? 1.4 : 1.6) * m && near - dz > .8 * m; // props placed in front on purpose stay at the normal angle
-      if (!hid && away > .5 && q.tall) hid = near > .3 && Math.abs(dx * sz - dz * sx) < q.r + (q.hid ? .3 : .2); // tall things the figure walked behind
+      const m = back ? 1 - away * (1 - Math.min(1, Math.abs(dz) * .26)) : 1;
+      let hid = near > (q.hid ? 1.4 : 1.6) * m - (back ? 0 : .4) && near - dz > .8 * m && (back || (!q.slim && (!q.small || near > dist - 1.6) && crosses(q, dx, dz))); // props placed in front on purpose stay at the normal angle
+      if (!hid && away > .5 && q.tall && !q.slim && !q.small) hid = near > .3 && crosses(q, dx, dz); // tall things the figure walked behind
+      if (!hid && back) hid = dist * sz < dz + (q.hid ? .6 : .3); // the camera went behind the back wall
       if (hid === q.hid) continue;
       q.hid = hid;
-      q.o.traverse(m => { if (!m.isLight) m.layers.set(hid ? 1 : 0); });
+      for (const o of q.os) o.traverse(m => { if (!m.isLight) m.layers.set(hid ? 1 : 0); });
     }
   }
 
@@ -1261,6 +1290,7 @@ function makeStage() {
     const kc = 1 - Math.exp(-dt * 3.2);
     const sway = st.sway && !reduceMotion ? Math.sin(t * .5) * st.sway : 0;
     cam.yaw += (cam.tYaw + dbgYaw + cam.drag + sway + px * .12 - cam.yaw) * kc;
+    cam.base += (cam.tYaw + dbgYaw + cam.drag - cam.base) * kc; // without the cursor and sway, so hovering never hides a prop
     cam.pitch += (cam.tPitch + cam.dragPitch + py * .05 - cam.pitch) * kc;
     const hasPhone = !!(byId[stId].video) && !(videos[stId] && videos[stId].failed);
     phoneOn += ((hasPhone ? 1 : 0) - phoneOn) * (1 - Math.exp(-dt * 5));
@@ -1283,7 +1313,7 @@ function makeStage() {
       if (!w.g.visible) continue;
       w.g.rotation.y = STATES[id].cam[0];
       w.g.position.y = (1 - w.k) * -.7;
-      clearView(w, cam.yaw - STATES[id].cam[0]);
+      clearView(w, cam.base - STATES[id].cam[0], cd);
       if (!reduceMotion) for (const fn of w.ticks) fn(tAll, dt);
       const fading = w.k < .97;
       for (const e of w.reg) {
