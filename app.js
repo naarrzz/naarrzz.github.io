@@ -65,15 +65,45 @@ dock.innerHTML = '<span class="thumb"></span>' + TABS.map(([k, label]) => `<butt
       sec.classList.add('folds');
       const more = document.createElement('button');
       more.type = 'button'; more.className = 'more'; more.textContent = 'Read the full story'; more.setAttribute('aria-expanded', 'false');
-      more.addEventListener('click', () => { const on = sec.classList.toggle('open'); more.setAttribute('aria-expanded', on); more.textContent = on ? 'Show less' : 'Read the full story'; });
+      more.addEventListener('click', () => { const on = sec.classList.toggle('open'); more.setAttribute('aria-expanded', on); more.textContent = on ? 'Show less' : 'Read the full story'; holdNext(); if (!on) more.scrollIntoView({ block: 'center' }); });
       sec.append(more);
     }
-    const nx = PROJECTS[(i + 1) % PROJECTS.length], b = document.createElement('button');
-    b.type = 'button'; b.className = 'next'; b.dataset.go = nx.id;
-    b.innerHTML = `<small>Next project</small><b>${nx.label}</b>`;
+    const nx = PROJECTS[i + 1] || byId.experience, b = document.createElement('button');
+    b.type = 'button'; b.className = 'next'; b.dataset.go = nx.id; if (nx.c) b.style.setProperty('--c', nx.c);
+    b.innerHTML = `<small>${isProject(nx.id) ? 'Next project' : 'Up next'}</small><b>${nx.label}</b><span>${($(`#${nx.id} .tag`) || $(`#${nx.id} h2`)).textContent}</span><em>${reduceMotion ? 'Tap to open' : 'Keep scrolling, or tap to open'}</em><i></i>`;
     sec.append(b);
   });
 }
+
+// Keep scrolling past the end of a project and the next one opens by itself.
+// Only a scroll that starts with the next card in view can open it, so one fast flick down the page stops at the card.
+let nextTimer = 0, nextHold = 0, nextP = 0, armed = false, touchY = null, lastMove = 0;
+function holdNext(ms = 900) { clearTimeout(nextTimer); nextTimer = 0; nextHold = performance.now() + ms; nextP = 0; armed = false; }
+function syncNext(pushed) {
+  const b = isPhone() && isProject(current) && !reduceMotion && !document.body.classList.contains('plain') && $(`#${current} .next`);
+  if (!b) return;
+  const max = document.documentElement.scrollHeight - innerHeight, left = max - scrollY, run = Math.min(b.offsetHeight * .8, max);
+  nextP = Math.max(0, Math.min(1, 1 - left / run));
+  b.style.setProperty('--p', nextP.toFixed(3));
+  if (left > 6) { clearTimeout(nextTimer); nextTimer = 0; return; }
+  if (nextTimer || !(armed || pushed) || performance.now() < nextHold) return;
+  // A short beat with the bar full, so scrolling back up still cancels it.
+  nextTimer = setTimeout(() => { nextTimer = 0; go(b.dataset.go, { replace: true }); }, 350);
+}
+// A new scroll: a finger going down, or a wheel or key after a pause.
+function newMove() { const t = performance.now(); if (touchY === null && t - lastMove > 250) armed = nextP > .3; lastMove = t; }
+addEventListener('touchstart', e => { touchY = e.touches[0].clientY; armed = nextP > .3; }, { passive: true });
+addEventListener('touchmove', e => { if (armed && touchY - e.touches[0].clientY > 24) syncNext(true); }, { passive: true });
+for (const t of ['touchend', 'touchcancel']) addEventListener(t, () => { touchY = null; lastMove = performance.now(); }, { passive: true });
+addEventListener('wheel', e => { newMove(); if (armed && e.deltaY > 0) syncNext(true); }, { passive: true });
+
+/* The menu at the top right: every project, one tap away. */
+const menu = $('#menu'), menuBtn = $('#btn-menu');
+menu.innerHTML = [...PROJECTS, { ...byId.experience, label: 'Experience', sub: '' }].map(s => `<button type="button" data-go="${s.id}" style="${s.c ? `--c:${s.c}` : ''}"><i></i>${s.label}<small>${s.sub}</small></button>`).join('');
+function toggleMenu(on) { menu.classList.toggle('open', on); menuBtn.setAttribute('aria-expanded', on); }
+menuBtn.addEventListener('click', () => toggleMenu(!menu.classList.contains('open')));
+document.addEventListener('click', e => { if (!e.target.closest('#btn-menu')) toggleMenu(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { toggleMenu(false); menuBtn.focus(); } });
 
 // Which tab is lit: on Home it follows the scroll, inside a project it stays on Projects.
 function currentTab() {
@@ -95,8 +125,7 @@ const workY = () => cards.getBoundingClientRect().top + scrollY - 28;
 let homeY = 0; // where Home was scrolled to, so Back returns to the same card
 addEventListener('scroll', () => {
   if (!isPhone()) return;
-  document.body.classList.toggle('scrolled', scrollY > 24);
-  syncDock();
+  newMove(); syncDock(); syncNext();
 }, { passive: true });
 dock.addEventListener('click', e => {
   const b = e.target.closest('[data-tab]');
@@ -115,11 +144,12 @@ function moveThumb(root, b = $(`[data-go="${current}"]`, root)) {
   t.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
 }
 
-function go(id, { push = true, scroll = true } = {}) {
+function go(id, { push = true, scroll = true, replace = false } = {}) {
   if (!byId[id]) id = 'about';
   const phone = isPhone() && !document.body.classList.contains('plain'), moved = id !== current;
   if (phone && moved && current === 'about') homeY = scrollY;
-  current = id;
+  current = id; holdNext();
+  for (const b of panel.querySelectorAll('.next')) b.style.removeProperty('--p');
   document.body.dataset.s = id;
   for (const sec of panel.querySelectorAll('section')) sec.classList.toggle('on', sec.id === id);
   for (const b of document.querySelectorAll('[data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
@@ -128,7 +158,7 @@ function go(id, { push = true, scroll = true } = {}) {
   if (scroll && phone) scrollTo(0, id === 'about' && moved ? homeY : 0);
   moveThumb(rail); syncDock(true);
   // On phones each page is a real history step, so the swipe-back gesture works.
-  if (push) history[phone && moved ? 'pushState' : 'replaceState'](null, '', id === 'about' ? location.pathname + location.search : '#/' + id);
+  if (push) history[phone && moved && !replace ? 'pushState' : 'replaceState'](null, '', id === 'about' ? location.pathname + location.search : '#/' + id);
   stage.enter(id === 'ask' ? 'tanod' : id); // Ask borrows the security room
 }
 const isPhone = () => innerWidth <= 820;
@@ -151,20 +181,25 @@ addEventListener('keydown', e => {
 
 /* ---------------- Ask: the visitor check ----------------
    Lists what any site can read from a browser. Everything is shown on this page only and nothing is stored.
-   IP, city and provider need an outside lookup (geojs.io), so that runs only after a tap, and the page says so first. */
+   It runs once, when the terminal comes into view. IP, city and provider need an outside lookup (geojs.io), and the page says so. */
 {
   const box = $('#scan'), lesson = $('#lesson');
   lesson.hidden = true;
   box.className = 'term';
-  box.innerHTML = `<div class="term-log" role="log" aria-label="Visitor check"></div><button type="button">Run the check</button>
-    <p>To find your IP address, city and provider, this asks geojs.io, so that service sees your IP. I don't save any of it.</p>`;
-  const log = $('.term-log', box), btn = $('button', box);
+  box.innerHTML = `<div class="term-log" role="log" aria-label="Visitor check"></div>
+    <p>This runs by itself when you open Ask. Your IP address, city and provider come from geojs.io, so that service sees your IP. I don't save any of it.</p>`;
+  const log = $('.term-log', box);
   const wait = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
   const line = (text, cls = '') => { const p = document.createElement('div'); p.className = cls; p.textContent = text; log.append(p); return p; };
   const row = (k, v) => { const p = line('', 'row'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = v; p.append(a, b); };
   line('$ check --visitor', 'cmd');
-  line('ready. nothing has been looked up yet.', 'dim');
 
+  // Where the visit came from: the linking site, if the browser passes it on, or the app whose browser this is.
+  function source() {
+    try { if (document.referrer && new URL(document.referrer).origin !== location.origin) return new URL(document.referrer).hostname.replace(/^www\./, ''); } catch (e) {}
+    const app = [[/Instagram/, 'Instagram'], [/FBAN|FBAV/, 'Facebook'], [/LinkedInApp/, 'LinkedIn'], [/TikTok|musical_ly|Bytedance/i, 'TikTok']].find(([re]) => re.test(navigator.userAgent));
+    return app ? `the ${app[1]} app` : 'not shared (typed, app or bookmark)';
+  }
   function device() {
     const ua = navigator.userAgent;
     const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Macintosh/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : 'unknown';
@@ -178,23 +213,17 @@ addEventListener('keydown', e => {
       return r.ok ? await r.json() : null;
     } catch (e) { return null; } finally { clearTimeout(t); }
   }
-  btn.addEventListener('click', async () => {
-    btn.disabled = true; btn.textContent = 'Checking…';
-    log.replaceChildren();
-    line('$ check --visitor', 'cmd');
-    if (isPhone()) box.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  async function run() {
     const asked = lookup();
     await wait(500);
     const [os, br] = device(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'hidden';
     const n = navigator.hardwareConcurrency;
-    let from = 'direct, or hidden';
-    try { if (document.referrer && new URL(document.referrer).origin !== location.origin) from = new URL(document.referrer).hostname; } catch (e) {}
     line('your browser told me:', 'dim');
     for (const [k, v] of [
       ['device', os + (n ? `, ${n} cores` : '')], ['browser', br], ['screen', `${screen.width} × ${screen.height}`],
       ['language', navigator.language || 'hidden'], ['time zone', tz],
       ['your time', new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })],
-      ['came from', from],
+      ['came from', source()],
     ]) { await wait(330); row(k, v); }
     await wait(450);
     const note = line('your connection told geojs.io:', 'dim');
@@ -210,8 +239,8 @@ addEventListener('keydown', e => {
     line('no permission pop-up. every site can ask for this.', 'warn');
     line('done. nothing saved.', 'ok');
     lesson.hidden = false;
-    btn.disabled = false; btn.textContent = 'Run it again';
-  });
+  }
+  new IntersectionObserver((seen, io) => { if (seen.some(s => s.isIntersecting)) { io.disconnect(); run(); } }).observe(box);
 }
 
 /* ---------------- theme and quick view ---------------- */
@@ -219,6 +248,7 @@ const root = document.documentElement;
 const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches;
 $('#btn-theme').addEventListener('click', () => {
   root.dataset.theme = isDark() ? 'light' : 'dark';
+  for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = isDark() ? '#0b0b0d' : '#e9e9ee'; // the phone's status bar follows the button too
   try { localStorage.setItem('narz-theme', root.dataset.theme); } catch (e) {}
   stage.theme();
 });

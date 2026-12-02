@@ -13,10 +13,10 @@
 <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#e9e9ee" media="(prefers-color-scheme: light)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=18">
 <script>
   // Theme before first paint, so there's no flash.
-  try { var t = localStorage.getItem('narz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  try { var t = localStorage.getItem('narz-theme'); if (t) { document.documentElement.dataset.theme = t; document.querySelectorAll('meta[name=theme-color]').forEach(function (m) { m.content = t === 'dark' ? '#0b0b0d' : '#e9e9ee'; }); } } catch (e) {}
 </script>
 </head>
 <body data-s="about">
@@ -43,8 +43,10 @@
     <button class="pill glass lg icon" id="btn-theme" type="button" aria-label="Switch light or dark">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
     </button>
+    <button class="pill glass lg icon" id="btn-menu" type="button" aria-label="All projects" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15"/><path d="M4.5 12h15"/><path d="M4.5 17h15"/></svg></button>
   </div>
 </header>
+<nav class="menu glass" id="menu" aria-label="All projects"></nav>
 
 <aside class="intro glass">
 <div class="intro-scroll">
@@ -201,9 +203,12 @@
     <p class="kicker">Project · daily use</p>
     <h2>LifeOS HQ</h2>
     <p class="tag">One screen for the five roles I juggle. Agents write to my notes, and HQ turns them into actions.</p>
+    <p class="badges">
+      <a class="badge" style="--b:#111111" href="hq-demo/"><svg viewBox="0 0 24 24"><path d="M9 5h10v10M19 5 6 18"/></svg>Try the demo</a>
+    </p>
     <dl class="meta">
       <div><dt>Tech</dt><dd>Vanilla JavaScript modules in a Claude artifact installed as a Mac app (local file access), a Markdown vault as the database, Google Calendar, Gmail and Sheets connectors, Claude tool use for the Ask panel, n8n with the Instagram Graph API, SwiftUI and WidgetKit for the iPhone app</dd></div>
-      <div><dt>Data</dt><dd>My real notes, so the repo is private and holds code only. A public demo with sample data is planned.</dd></div>
+      <div><dt>Data</dt><dd>My real notes, so the app and its code stay private. The demo has the same look and main actions, with made-up data.</dd></div>
       <div><dt>Status</dt><dd>In daily use since November 28, 2026 · iPhone app v0.1.0 in testing</dd></div>
     </dl>
     <h3>Problem</h3>
@@ -218,7 +223,7 @@
       <li>Private by design. GitHub Pages would make the URL public, so the real app runs on my Mac over local files instead of on a server.</li>
     </ul>
     <h3>Result</h3>
-    <p>Built in about two days and used every day since. Next: test the iPhone app on a real device and publish a demo with fake data.</p>
+    <p>Built in about two days and used every day since. Next: test the iPhone app on a real device.</p>
   </section>
 
   <section id="tanod" data-pose="Watching the feeds">
@@ -291,12 +296,11 @@
     </div>
     <h3>Now, your question</h3>
     <div class="qa">
-      <details name="ask"><summary>Are you available?</summary><p>I'm open to cloud, security and AI automation roles. My remote consultant role starts in December 2026, and I graduate in April 2027, so send me the role and the timing and we can see if it fits.</p><button type="button" data-go="contact">Contact me</button></details>
-      <details name="ask"><summary>What's your security experience?</summary><p>Seven months as an intern on a cloud engineering and cybersecurity team: fixing vulnerability findings on Linux and Windows servers, tracing why patches failed, and running software audits. I closed 59 of 61 tickets. For my thesis I built the software for TANOD, a gateway that protects IP cameras from attacks.</p><button type="button" data-go="experience">See my experience</button><button type="button" data-go="tanod">Open TANOD</button></details>
+      <details name="ask"><summary>Are you available?</summary><p>I'm open to cloud, security and AI automation roles. Send me the role and the timing, and we can see if it fits.</p><button type="button" data-go="contact">Contact me</button></details>
+      <details name="ask"><summary>What's your security experience?</summary><p>Seven months as an intern on a cloud engineering and cybersecurity team: fixing vulnerability findings on Linux and Windows servers, tracing why patches failed, and running software audits. For my thesis I built the software for TANOD, a gateway that protects IP cameras from attacks.</p><button type="button" data-go="experience">See my experience</button><button type="button" data-go="tanod">Open TANOD</button></details>
       <details name="ask"><summary>What have you built with AI agents?</summary><p>A supplement ops agent, where three Gemini agents explain bad data, suggest reorders and draft the weekly report. The math stays in code, and a person approves every reorder. It runs on demo data.</p><button type="button" data-go="ops">Open the ops agent</button><button type="button" data-go="hq">Open LifeOS HQ</button></details>
       <details name="ask"><summary>Do you write the code yourself?</summary><p>AI coding tools write most of it. I decide what the product does and what it refuses to do, test it on real devices, and ship it.</p><button type="button" data-go="about">How I work</button></details>
       <details name="ask"><summary>Can you build something for my business?</summary><p>Yes. I build pages and small apps for coaches and small businesses. The coaching page here is a working example, with a tap-to-answer apply quiz.</p><button type="button" data-go="coaching">See the coaching page</button><button type="button" data-go="contact">Contact me</button></details>
-      <details name="ask"><summary>Is this an AI chatbot?</summary><p>No. These answers are written ahead of time, so nothing you tap here is sent to an AI. If yours isn't listed, email me and I'll answer it myself.</p><button type="button" data-go="contact">Contact me</button></details>
     </div>
   </section>
 
@@ -318,6 +322,6 @@
 <nav class="dock glass" aria-label="Sections"></nav>
 
 <noscript><style>.panel section{display:block!important}#stage,.hud,.zoom,.dock,.blobs{display:none}body{overflow:auto!important}</style></noscript>
-<script type="module" src="app.js?v=34"></script>
+<script type="module" src="app.js?v=39"></script>
 </body>
 </html>
