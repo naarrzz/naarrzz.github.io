@@ -299,6 +299,9 @@ body.plain .panel section > * { animation: none; }
   .dock button[aria-current="true"] { color: var(--ink); }
   .dock .thumb { position: absolute; border-radius: 99px; z-index: 1; }
 
+  .adrift :is(.dock, .top, .menu), .adrift body::after { translate: 0 var(--adrift); } /* iOS Safari put the fixed layers too high; app.js measures by how much. */
+  .adrift .blobs { bottom: 12px; -webkit-mask-image: linear-gradient(transparent, #000 200px calc(100% - 200px), transparent); mask-image: linear-gradient(transparent, #000 200px calc(100% - 200px), transparent); } /* with the fade moved away, Safari would paint its toolbar from a blob at the bottom edge */
+
   body.plain .intro { margin: 0; padding-top: 80px; display: block; }
   body.plain .panel { margin: 0; padding: 28px 0 40px; }
   body.plain .intro-scroll { padding: 0 max(20px, var(--side)); }
