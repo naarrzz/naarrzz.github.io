@@ -1093,7 +1093,8 @@ function makeStage() {
   function enter(id) {
     stId = STATES[id] ? id : 'about'; st = STATES[stId]; tState = 0; reps = 0; repDown = { L: true, R: true };
     hud.reps.querySelector('b').textContent = '0';
-    cam.tYaw = st.cam[0]; cam.tPitch = st.cam[1]; cam.tDist = st.cam[2]; cam.drag = 0; cam.dragPitch = 0; fig.rotation.y = Math.atan2(Math.sin(fig.rotation.y), Math.cos(fig.rotation.y)); if (isPhone()) cam.zoom = 1; // no zoom buttons there to undo a pinch
+    cam.tYaw = st.cam[0]; cam.tPitch = st.cam[1]; cam.tDist = st.cam[2]; cam.drag = 0; cam.dragPitch = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); // after full turns, come back the short way
+    if (isPhone()) cam.zoom = 1; // no zoom buttons there to undo a pinch
     showVideo(id);
     trailInit = false;
   }
@@ -1133,6 +1134,27 @@ function makeStage() {
   const look = new THREE.Vector3(), right = new THREE.Vector3(), tmpCol = new THREE.Color();
   let visible = true;
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; if (visible) clock.getDelta(); });
+
+  // Turning the view brings walls and big props between the camera and the figure: hide those, like a dollhouse with one side open.
+  // Layers, not .visible, because some props blink through .visible.
+  function clearView(w, yaw) {
+    if (!w.parts) {
+      const box = new THREE.Box3(), inv = new THREE.Matrix4(); w.g.updateMatrixWorld(true); inv.copy(w.g.matrixWorld).invert();
+      w.parts = w.g.children.map(o => {
+        const c = box.setFromObject(o).isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()).applyMatrix4(inv);
+        return { o, c, off: c.clone().sub(o.position), hid: false };
+      });
+    }
+    const sx = Math.sin(yaw), sz = Math.cos(yaw);
+    for (const q of w.parts) {
+      q.c.copy(q.off).add(q.o.position);
+      const near = (q.c.z < -2.3 ? 0 : q.c.x * sx) + q.c.z * sz; // what hangs on the back wall goes together with it
+      const hid = near > (q.hid ? 1.4 : 1.6) && near - q.c.z > .8; // props placed in front on purpose stay at the normal angle
+      if (hid === q.hid) continue;
+      q.hid = hid;
+      q.o.traverse(m => { if (!m.isLight) m.layers.set(hid ? 1 : 0); });
+    }
+  }
 
   function frame() {
     requestAnimationFrame(frame);
@@ -1191,10 +1213,7 @@ function makeStage() {
     // camera
     const kc = 1 - Math.exp(-dt * 3.2);
     const sway = st.sway && !reduceMotion ? Math.sin(t * .5) * st.sway : 0;
-    // Phones see the room from further away, so a full turn would put the camera behind a wall: it turns a little and the figure does the rest.
-    const camDrag = phoneMode ? .3 * Math.tanh(cam.drag / .3) : cam.drag;
-    fig.rotation.y += (camDrag - cam.drag - fig.rotation.y) * kc * 1.6;
-    cam.yaw += (cam.tYaw + dbgYaw + camDrag + sway + px * .12 - cam.yaw) * kc;
+    cam.yaw += (cam.tYaw + dbgYaw + cam.drag + sway + px * .12 - cam.yaw) * kc;
     cam.pitch += (cam.tPitch + cam.dragPitch + py * .05 - cam.pitch) * kc;
     const hasPhone = !!(byId[stId].video) && !(videos[stId] && videos[stId].failed);
     phoneOn += ((hasPhone ? 1 : 0) - phoneOn) * (1 - Math.exp(-dt * 5));
@@ -1217,6 +1236,7 @@ function makeStage() {
       if (!w.g.visible) continue;
       w.g.rotation.y = STATES[id].cam[0];
       w.g.position.y = (1 - w.k) * -.7;
+      clearView(w, cam.yaw - STATES[id].cam[0]);
       if (!reduceMotion) for (const fn of w.ticks) fn(tAll, dt);
       const fading = w.k < .97;
       for (const e of w.reg) {
