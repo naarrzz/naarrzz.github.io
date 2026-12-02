@@ -153,6 +153,7 @@ h3 { font: 600 12px/1.3 var(--mono); color: var(--soft); margin: 26px 0 6px; }
 #hud-angle b { color: var(--accent); }
 .hint { position: absolute; left: 0; top: 0; font: 500 11px var(--mono); color: var(--faint); white-space: nowrap; transition: opacity .6s; }
 .hint.gone { opacity: 0; }
+.hint b, .hint:not([style]) { display: none; } /* app.js sets its style once the 3D is running */
 
 .zoom { position: fixed; z-index: 4; bottom: 22px; left: 50%; transform: translateX(-50%); display: flex; border-radius: 99px; padding: 3px; gap: 2px; }
 .zoom button { width: 34px; height: 30px; border: 0; border-radius: 99px; background: transparent; color: var(--ink, inherit); font: 500 19px/1 var(--display); cursor: pointer; }
@@ -214,7 +215,9 @@ body.plain .panel section > * { animation: none; }
   #stage { position: absolute; height: var(--stage); bottom: auto; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
   .hud { position: absolute; bottom: auto; height: var(--stage); overflow: hidden; } /* a label past the edge must not widen the page */
   .blobs { top: 12px; -webkit-mask-image: linear-gradient(transparent, #000 200px); mask-image: linear-gradient(transparent, #000 200px); } /* clear of the top edge: Safari paints its status bar from a fixed layer there, and keeps the old color when the theme changes */
-  .hint, .zoom, #btn-plain { display: none; }
+  .zoom, #btn-plain, .hint span { display: none; }
+  .hint { inset: auto auto 14px 50%; transform: translateX(-50%) !important; }
+  .hint b { display: block; padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--page) 78%, transparent); font: 600 13px/1.3 var(--font); color: var(--ink); }
 
   .top { left: 16px; right: 16px; top: max(10px, env(safe-area-inset-top)); z-index: 7; }
   .mark, .pill { height: 44px; padding: 0 16px; font-size: 15px; }
@@ -242,6 +245,8 @@ body.plain .panel section > * { animation: none; }
   .intro, .panel { position: relative; inset: auto; transform: none; width: auto; max-height: none; margin: 0; border-radius: 0; overflow: visible; display: block; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .intro::before, .panel::before { display: none; }
   .intro-scroll, .panel-scroll { overflow: visible; padding: 0 20px; }
+  .intro, .panel { pointer-events: none; } /* their top padding lies over the 3D, which has to get the swipes */
+  .intro > *, .panel > * { pointer-events: auto; }
   .intro { display: none; padding-top: calc(var(--stage) - 8px); }
   body[data-s="about"] .intro { display: block; }
   .intro .rail { display: none; }

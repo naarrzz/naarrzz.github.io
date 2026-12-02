@@ -1050,8 +1050,10 @@ function makeStage() {
   canvas.addEventListener('pointermove', e => {
     if (!dragging || pinch) return;
     const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
-    if (e.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx) * 1.2) return; // let the page scroll
-    cam.drag -= dx * .008; cam.dragPitch = Math.max(-.2, Math.min(.5, cam.dragPitch + dy * .004));
+    const touch = e.pointerType === 'touch';
+    if (touch && Math.abs(dy) > Math.abs(dx) * 1.2) return; // let the page scroll
+    cam.drag -= dx * (touch ? .012 : .008); // a finger only turns it, so a slanted swipe doesn't tilt the view
+    if (!touch) cam.dragPitch = Math.max(-.2, Math.min(.5, cam.dragPitch + dy * .004));
     if (!dragged) { dragged = true; $('#hud-hint').classList.add('gone'); }
   });
   const stop = () => { dragging = false; };
@@ -1059,7 +1061,7 @@ function makeStage() {
   // zoom: mouse wheel or trackpad, two-finger pinch, or the + and - buttons
   cam.zoom = 1; cam.z = 1;
   const setZoom = z => { cam.zoom = Math.max(.6, Math.min(2.4, z)); $('#hud-hint').classList.add('gone'); };
-  canvas.addEventListener('wheel', e => { e.preventDefault(); setZoom(cam.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0011))); }, { passive: false });
+  canvas.addEventListener('wheel', e => { if (isPhone() && !e.ctrlKey) return; e.preventDefault(); setZoom(cam.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0011))); }, { passive: false });
   let pinch = 0; const spread = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
   canvas.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch = spread(e); dragging = false; e.preventDefault(); } }, { passive: false });
   canvas.addEventListener('touchmove', e => { if (e.touches.length === 2 && pinch) { e.preventDefault(); const d = spread(e); setZoom(cam.zoom * d / pinch); pinch = d; } }, { passive: false });
@@ -1091,7 +1093,7 @@ function makeStage() {
   function enter(id) {
     stId = STATES[id] ? id : 'about'; st = STATES[stId]; tState = 0; reps = 0; repDown = { L: true, R: true };
     hud.reps.querySelector('b').textContent = '0';
-    cam.tYaw = st.cam[0]; cam.tPitch = st.cam[1]; cam.tDist = st.cam[2]; cam.drag = 0; cam.dragPitch = 0;
+    cam.tYaw = st.cam[0]; cam.tPitch = st.cam[1]; cam.tDist = st.cam[2]; cam.drag = 0; cam.dragPitch = 0; fig.rotation.y = Math.atan2(Math.sin(fig.rotation.y), Math.cos(fig.rotation.y)); if (isPhone()) cam.zoom = 1; // no zoom buttons there to undo a pinch
     showVideo(id);
     trailInit = false;
   }
@@ -1189,7 +1191,10 @@ function makeStage() {
     // camera
     const kc = 1 - Math.exp(-dt * 3.2);
     const sway = st.sway && !reduceMotion ? Math.sin(t * .5) * st.sway : 0;
-    cam.yaw += (cam.tYaw + dbgYaw + cam.drag + sway + px * .12 - cam.yaw) * kc;
+    // Phones see the room from further away, so a full turn would put the camera behind a wall: it turns a little and the figure does the rest.
+    const camDrag = phoneMode ? .3 * Math.tanh(cam.drag / .3) : cam.drag;
+    fig.rotation.y += (camDrag - cam.drag - fig.rotation.y) * kc * 1.6;
+    cam.yaw += (cam.tYaw + dbgYaw + camDrag + sway + px * .12 - cam.yaw) * kc;
     cam.pitch += (cam.tPitch + cam.dragPitch + py * .05 - cam.pitch) * kc;
     const hasPhone = !!(byId[stId].video) && !(videos[stId] && videos[stId].failed);
     phoneOn += ((hasPhone ? 1 : 0) - phoneOn) * (1 - Math.exp(-dt * 5));
