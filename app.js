@@ -50,7 +50,9 @@ dock.innerHTML = '<span class="thumb"></span>' + TABS.map(([k, label]) => `<butt
 
 {
   const card = s => `<button type="button" class="card" data-go="${s.id}" style="${s.c ? `--c:${s.c}` : ''}"><i></i><span><b>${s.label}</b><small>${$(`#${s.id} .tag`).textContent}</small></span><em>${s.sub}</em></button>`;
-  cards.innerHTML = `<h2>Projects</h2>${PROJECTS.map(card).join('')}<h2>Experience</h2>${card({ ...byId.experience, label: $('#experience h2').textContent, sub: '' })}`;
+  // One card per role; each opens the Experience page at that role.
+  const job = (h, i) => `<button type="button" class="card" data-go="experience" data-role="${i}"><i></i><span><b>${h.textContent}</b><small>${h.nextElementSibling.textContent}</small></span></button>`;
+  cards.innerHTML = `<h2>Projects</h2>${PROJECTS.map(card).join('')}<h2>Experience</h2>${[...document.querySelectorAll('#experience h2')].map(job).join('')}`;
   PROJECTS.forEach((s, i) => {
     const sec = $('#' + s.id);
     // Group each heading with its text, so phones can show Problem and Result first and fold the rest.
@@ -169,6 +171,7 @@ document.addEventListener('click', e => {
   e.preventDefault();
   if (document.body.classList.contains('plain')) { togglePlain(false); }
   go(b.dataset.go);
+  if (+b.dataset.role) scrollTo(0, document.querySelectorAll('#experience h2')[b.dataset.role].getBoundingClientRect().top + scrollY - 120);
 });
 const fromHash = () => location.hash.replace(/^#\/?/, '');
 addEventListener('hashchange', () => go(fromHash(), { push: false }));
@@ -198,7 +201,7 @@ addEventListener('keydown', e => {
   function source() {
     try { if (document.referrer && new URL(document.referrer).origin !== location.origin) return new URL(document.referrer).hostname.replace(/^www\./, ''); } catch (e) {}
     const app = [[/Instagram/, 'Instagram'], [/FBAN|FBAV/, 'Facebook'], [/LinkedInApp/, 'LinkedIn'], [/TikTok|musical_ly|Bytedance/i, 'TikTok']].find(([re]) => re.test(navigator.userAgent));
-    return app ? `the ${app[1]} app` : 'not shared (typed, app or bookmark)';
+    return app ? `the ${app[1]} app` : 'direct link';
   }
   function device() {
     const ua = navigator.userAgent;
