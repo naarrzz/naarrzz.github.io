@@ -3,7 +3,7 @@
 My portfolio: a 3D "pose lab" where a jointed figure changes pose for each project, with glass panels for the case studies.
 
 <p>
-  <a href="https://naarrzz.github.io/"><img src="https://img.shields.io/badge/Open%20portfolio-111111?style=for-the-badge&logo=githubpages&logoColor=white" alt="Open the portfolio"></a>
+  <a href="https://narzangelo.com/"><img src="https://img.shields.io/badge/Open%20portfolio-111111?style=for-the-badge&logo=githubpages&logoColor=white" alt="Open the portfolio"></a>
 </p>
 
 I turn manual work into apps, automations and AI agents. I decide what gets built, test it on real devices, and ship it.
@@ -13,6 +13,8 @@ I turn manual work into apps, automations and AI agents. I decide what gets buil
 - **Pose lab:** a figure drawn the way [Flex and Count](https://github.com/naarrzz/pose-estimation-bicep-curl-counter) draws a body (bones and joints). It runs through bodybuilding poses, and each section puts it in its own 3D world: a server room, a gym, a posing stage, a warehouse. Drag to rotate.
 - **Projects:** Flex and Count, Time Log, a coaching sales page, a supplement ops agent, LifeOS HQ (a personal dashboard with AI agents) and TANOD (an IoT camera security gateway) (Apps Script, BigQuery, Gemini agents, MCP), each with the problem, what I built, the tech, how I worked with AI, and the result.
 - **3D phone:** screen recordings of each app play on a phone that floats next to the figure.
+- **Ask:** a terminal-style visitor check that shows what any website can see about you, a short security lesson, and questions with answers written ahead of time (no AI behind it). The IP lookup uses [geojs.io](https://www.geojs.io/); the site stores nothing.
+- **Phone layout:** Home with project cards, project pages that show the problem and result first, and a four-tab dock.
 - **Quick view:** one plain page with everything, for when you only have a minute. It is also the fallback when WebGL isn't available.
 - Light and dark, and it respects Reduce Motion.
 

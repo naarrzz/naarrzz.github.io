@@ -12,10 +12,11 @@ const SECTIONS = [
   { id: 'timelog', label: 'Time Log', short: 'Time Log', sub: 'v0.6.0', c: '#0A84FF', video: 'media/timelog.mp4' },
   { id: 'coaching', label: 'Coaching page', short: 'Coaching', sub: 'live', c: '#D93D1A', video: 'media/coaching.mp4' },
   { id: 'posing', label: 'Posing coach', short: 'Posing', sub: 'soon' },
-  { id: 'ops', label: 'Supplement ops agent', short: 'Ops agent', sub: 'repo live', c: '#34C759' },
+  { id: 'ops', label: 'Supplement ops agent', short: 'Ops agent', sub: 'built', c: '#34C759' },
   { id: 'hq', label: 'LifeOS HQ', short: 'HQ', sub: 'daily use', c: '#BF5AF2' },
   { id: 'tanod', label: 'TANOD', short: 'TANOD', sub: 'thesis', c: '#FF453A' },
   { id: 'experience', label: 'Experience and skills', short: 'Experience', sub: 'consultant, Dec' },
+  { id: 'ask', label: 'Ask me anything', short: 'Ask', sub: 'visitor check', c: '#30D158' },
   { id: 'contact', label: 'Contact', short: 'Contact', sub: 'say hi' },
 ];
 const byId = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
@@ -24,39 +25,111 @@ const byId = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
 const rail = $('.rail'), dock = $('.dock'), panel = $('#panel');
 let current = 'about';
 
-function buildNav(root, key) {
-  if (key === 'dock') { const sc = document.createElement('div'); sc.className = 'dock-scroll'; root.append(sc); root = sc; }
-  const thumb = document.createElement('span'); thumb.className = 'thumb'; root.append(thumb);
+{
+  const thumb = document.createElement('span'); thumb.className = 'thumb'; rail.append(thumb);
   for (const s of SECTIONS) {
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.go = s.id;
-    b.innerHTML = key === 'rail'
-      ? `<i style="${s.c ? `--c:${s.c}` : ''}"></i>${s.label}<small>${s.sub}</small>`
-      : s.short;
-    root.append(b);
+    b.innerHTML = `<i style="${s.c ? `--c:${s.c}` : ''}"></i>${s.label}<small>${s.sub}</small>`;
+    rail.append(b);
   }
 }
-buildNav(rail, 'rail'); buildNav(dock, 'dock');
 
-function moveThumb(root) {
-  const b = $(`[data-go="${current}"]`, root), t = $('.thumb', root);
+/* ---------------- phones: tab bar, project cards, short project pages ---------------- */
+const PROJECTS = SECTIONS.filter(s => !['about', 'experience', 'ask', 'contact'].includes(s.id));
+const isProject = id => PROJECTS.some(s => s.id === id);
+const cards = $('#work');
+const ICON = {
+  home: '<path d="M4 11 12 4l8 7v8.5h-5.5V14h-5v5.5H4z"/>',
+  work: '<rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/>',
+  ask: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5M12.5 15H17"/>',
+  contact: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 6 8-6"/>',
+};
+const TABS = [['home', 'Home'], ['work', 'Projects'], ['ask', 'Ask'], ['contact', 'Contact']];
+dock.innerHTML = '<span class="thumb"></span>' + TABS.map(([k, label]) => `<button type="button" data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${label}</button>`).join('');
+
+{
+  const card = s => `<button type="button" class="card" data-go="${s.id}" style="${s.c ? `--c:${s.c}` : ''}"><i></i><span><b>${s.label}</b><small>${$(`#${s.id} .tag`).textContent}</small></span><em>${s.sub}</em></button>`;
+  cards.innerHTML = `<h2>Projects</h2>${PROJECTS.map(card).join('')}<h2>Experience</h2>${card({ ...byId.experience, label: $('#experience h2').textContent, sub: '' })}`;
+  PROJECTS.forEach((s, i) => {
+    const sec = $('#' + s.id);
+    // Group each heading with its text, so phones can show Problem and Result first and fold the rest.
+    for (const h of [...sec.querySelectorAll('h3')]) {
+      const part = document.createElement('div');
+      part.className = 'part ' + h.textContent.split(' ')[0].toLowerCase();
+      h.before(part);
+      let n = h;
+      do { const next = n.nextElementSibling; part.append(n); n = next; } while (n && n.tagName !== 'H3');
+    }
+    if ($('.part', sec)) {
+      sec.classList.add('folds');
+      const more = document.createElement('button');
+      more.type = 'button'; more.className = 'more'; more.textContent = 'Read the full story'; more.setAttribute('aria-expanded', 'false');
+      more.addEventListener('click', () => { const on = sec.classList.toggle('open'); more.setAttribute('aria-expanded', on); more.textContent = on ? 'Show less' : 'Read the full story'; });
+      sec.append(more);
+    }
+    const nx = PROJECTS[(i + 1) % PROJECTS.length], b = document.createElement('button');
+    b.type = 'button'; b.className = 'next'; b.dataset.go = nx.id;
+    b.innerHTML = `<small>Next project</small><b>${nx.label}</b>`;
+    sec.append(b);
+  });
+}
+
+// Which tab is lit: on Home it follows the scroll, inside a project it stays on Projects.
+function currentTab() {
+  if (current === 'contact' || current === 'ask') return current;
+  if (isProject(current)) return 'work';
+  if (current === 'experience') return 'home';
+  const r = cards.getBoundingClientRect();
+  return r.top < innerHeight * .4 && r.bottom > innerHeight * .4 ? 'work' : 'home';
+}
+let litTab = '';
+function syncDock(force) {
+  const k = currentTab();
+  if (k === litTab && !force) return;
+  litTab = k;
+  for (const b of dock.querySelectorAll('[data-tab]')) b.setAttribute('aria-current', b.dataset.tab === k);
+  moveThumb(dock, $(`[data-tab="${k}"]`, dock));
+}
+const workY = () => cards.getBoundingClientRect().top + scrollY - 28;
+let homeY = 0; // where Home was scrolled to, so Back returns to the same card
+addEventListener('scroll', () => {
+  if (!isPhone()) return;
+  document.body.classList.toggle('scrolled', scrollY > 24);
+  syncDock();
+}, { passive: true });
+dock.addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (!b) return;
+  const k = b.dataset.tab, smooth = reduceMotion ? 'auto' : 'smooth';
+  if (byId[k]) go(k);
+  else if (current === 'about') scrollTo({ top: k === 'work' ? workY() : 0, behavior: smooth });
+  else { homeY = 0; go('about'); if (k === 'work') scrollTo(0, workY()); }
+});
+$('#btn-back').addEventListener('click', () => go('about'));
+
+function moveThumb(root, b = $(`[data-go="${current}"]`, root)) {
+  const t = $('.thumb', root);
   if (!b || !b.offsetWidth) return;
   t.style.width = b.offsetWidth + 'px'; t.style.height = b.offsetHeight + 'px';
   t.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
-  if (root === dock) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
 
 function go(id, { push = true, scroll = true } = {}) {
   if (!byId[id]) id = 'about';
+  const phone = isPhone() && !document.body.classList.contains('plain'), moved = id !== current;
+  if (phone && moved && current === 'about') homeY = scrollY;
   current = id;
   document.body.dataset.s = id;
   for (const sec of panel.querySelectorAll('section')) sec.classList.toggle('on', sec.id === id);
   for (const b of document.querySelectorAll('[data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
+  $('#btn-back span').textContent = isProject(id) ? 'Projects' : 'Home';
   $('.panel-scroll').scrollTop = 0;
-  if (scroll && isPhone() && !document.body.classList.contains('plain')) scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-  moveThumb(rail); moveThumb(dock);
-  if (push) history.replaceState(null, '', id === 'about' ? location.pathname + location.search : '#/' + id);
-  stage.enter(id);
+  if (scroll && phone) scrollTo(0, id === 'about' && moved ? homeY : 0);
+  moveThumb(rail); syncDock(true);
+  // On phones each page is a real history step, so the swipe-back gesture works.
+  if (push) history[phone && moved ? 'pushState' : 'replaceState'](null, '', id === 'about' ? location.pathname + location.search : '#/' + id);
+  stage.enter(id === 'ask' ? 'tanod' : id); // Ask borrows the security room
 }
 const isPhone = () => innerWidth <= 820;
 
@@ -70,11 +143,76 @@ document.addEventListener('click', e => {
 const fromHash = () => location.hash.replace(/^#\/?/, '');
 addEventListener('hashchange', () => go(fromHash(), { push: false }));
 addEventListener('keydown', e => {
-  if (e.target.closest('input, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest('input, textarea, summary') || e.metaKey || e.ctrlKey || e.altKey) return;
   const i = SECTIONS.findIndex(s => s.id === current);
   if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { go(SECTIONS[(i + 1) % SECTIONS.length].id); e.preventDefault(); }
   if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { go(SECTIONS[(i + SECTIONS.length - 1) % SECTIONS.length].id); e.preventDefault(); }
 });
+
+/* ---------------- Ask: the visitor check ----------------
+   Lists what any site can read from a browser. Everything is shown on this page only and nothing is stored.
+   IP, city and provider need an outside lookup (geojs.io), so that runs only after a tap, and the page says so first. */
+{
+  const box = $('#scan'), lesson = $('#lesson');
+  lesson.hidden = true;
+  box.className = 'term';
+  box.innerHTML = `<div class="term-log" role="log" aria-label="Visitor check"></div><button type="button">Run the check</button>
+    <p>To find your IP address, city and provider, this asks geojs.io, so that service sees your IP. I don't save any of it.</p>`;
+  const log = $('.term-log', box), btn = $('button', box);
+  const wait = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
+  const line = (text, cls = '') => { const p = document.createElement('div'); p.className = cls; p.textContent = text; log.append(p); return p; };
+  const row = (k, v) => { const p = line('', 'row'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = v; p.append(a, b); };
+  line('$ check --visitor', 'cmd');
+  line('ready. nothing has been looked up yet.', 'dim');
+
+  function device() {
+    const ua = navigator.userAgent;
+    const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Macintosh/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : 'unknown';
+    const br = /FBAN|FBAV|Instagram/.test(ua) ? 'in-app browser' : /Edg|EdgiOS/.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome or similar' : /Safari/.test(ua) ? 'Safari' : 'unknown';
+    return [os, br];
+  }
+  async function lookup() {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 6000);
+    try {
+      const r = await fetch('https://get.geojs.io/v1/ip/geo.json', { signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+      return r.ok ? await r.json() : null;
+    } catch (e) { return null; } finally { clearTimeout(t); }
+  }
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; btn.textContent = 'Checking…';
+    log.replaceChildren();
+    line('$ check --visitor', 'cmd');
+    if (isPhone()) box.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    const asked = lookup();
+    await wait(500);
+    const [os, br] = device(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'hidden';
+    const n = navigator.hardwareConcurrency;
+    let from = 'direct, or hidden';
+    try { if (document.referrer && new URL(document.referrer).origin !== location.origin) from = new URL(document.referrer).hostname; } catch (e) {}
+    line('your browser told me:', 'dim');
+    for (const [k, v] of [
+      ['device', os + (n ? `, ${n} cores` : '')], ['browser', br], ['screen', `${screen.width} × ${screen.height}`],
+      ['language', navigator.language || 'hidden'], ['time zone', tz],
+      ['your time', new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })],
+      ['came from', from],
+    ]) { await wait(330); row(k, v); }
+    await wait(450);
+    const note = line('your connection told geojs.io:', 'dim');
+    const geo = await asked;
+    if (geo && geo.ip) {
+      for (const [k, v] of [
+        ['ip address', geo.ip],
+        ['near', [...new Set([geo.city, geo.region, geo.country])].filter(Boolean).join(', ') || 'unknown'],
+        ['provider', (geo.organization_name || geo.organization || 'unknown').replace(/^AS\d+\s+/, '')],
+      ]) { await wait(450); row(k, v); }
+    } else note.textContent = 'ip lookup: no answer. your browser or network may have blocked it.';
+    await wait(600);
+    line('no permission pop-up. every site can ask for this.', 'warn');
+    line('done. nothing saved.', 'ok');
+    lesson.hidden = false;
+    btn.disabled = false; btn.textContent = 'Run it again';
+  });
+}
 
 /* ---------------- theme and quick view ---------------- */
 const root = document.documentElement;
@@ -91,7 +229,7 @@ function togglePlain(on = !document.body.classList.contains('plain')) {
   $('#btn-plain').textContent = on ? 'Pose lab' : 'Quick view';
   scrollTo(0, 0);
   stage.resize();
-  if (!on) { moveThumb(rail); moveThumb(dock); }
+  if (!on) { moveThumb(rail); syncDock(true); }
 }
 $('#btn-plain').addEventListener('click', () => togglePlain());
 
@@ -107,8 +245,8 @@ addEventListener('pointermove', e => {
 /* ---------------- the stage ---------------- */
 const stage = makeStage();
 go(fromHash() || 'about', { push: false, scroll: false });
-if (isPhone()) requestAnimationFrame(() => scrollTo(0, 0));
-addEventListener('resize', () => { stage.resize(); moveThumb(rail); moveThumb(dock); });
+if (isPhone()) { history.scrollRestoration = 'manual'; requestAnimationFrame(() => scrollTo(0, 0)); }
+addEventListener('resize', () => { stage.resize(); moveThumb(rail); syncDock(true); });
 
 function makeStage() {
   const canvas = $('#stage');
@@ -940,7 +1078,7 @@ function makeStage() {
 
   function resize() {
     const r = canvas.getBoundingClientRect();
-    W = Math.max(1, r.width); H = Math.max(1, r.height); rectTop = r.top; rectLeft = r.left;
+    W = Math.max(1, r.width); H = Math.max(1, r.height); rectTop = r.top + (isPhone() ? scrollY : 0); rectLeft = r.left;
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     // Center the figure in the gap between the intro and the panel on wide screens.
@@ -966,6 +1104,7 @@ function makeStage() {
   function frame() {
     requestAnimationFrame(frame);
     if (!visible || document.body.classList.contains('plain')) return;
+    if (isPhone() && scrollY > H) return; // the stage scrolled away: save the battery
     const dt = Math.min(clock.getDelta(), .05);
     tAll += dt;
     const t = reduceMotion ? 1.3 : (tState += dt);
@@ -1023,12 +1162,12 @@ function makeStage() {
     cam.pitch += (cam.tPitch + cam.dragPitch + py * .05 - cam.pitch) * kc;
     const hasPhone = !!(byId[stId].video) && !(videos[stId] && videos[stId].failed);
     phoneOn += ((hasPhone ? 1 : 0) - phoneOn) * (1 - Math.exp(-dt * 5));
-    const dist = cam.tDist * (phoneMode ? .84 : 1) * (camera.aspect < .9 ? 1.1 : 1) * (1 + phoneOn * (phoneMode ? .1 : .16));
+    const dist = cam.tDist * (phoneMode ? .92 : 1) * (camera.aspect < .9 ? 1.1 : 1) * (1 + phoneOn * (phoneMode ? .1 : .16));
     cam.z += (cam.zoom - cam.z) * (1 - Math.exp(-dt * 7));
     cam.dist += (dist - cam.dist) * kc;
     right.set(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
     const sideGap = phoneMode ? .62 : .8;
-    look.set(0, (phoneMode ? 1.1 : .98) + Math.max(0, cam.z - 1) * .2, 0).addScaledVector(right, phoneOn * sideGap * .6 / Math.max(1, cam.z));
+    look.set(0, (phoneMode ? 1.02 : .98) + Math.max(0, cam.z - 1) * .2, 0).addScaledVector(right, phoneOn * sideGap * .6 / Math.max(1, cam.z));
     const cd = cam.dist / cam.z;
     camera.position.set(look.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cd, Math.max(.12, look.y + Math.sin(cam.pitch) * cd), look.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cd);
     camera.lookAt(look);
@@ -1074,7 +1213,7 @@ function makeStage() {
     hud.reps.classList.toggle('show', !!st.reps && intro > .6);
     hud.angle.classList.toggle('show', !!st.angle && intro > .6);
     const name = st.name ? st.name(t) : '';
-    hud.pose.classList.toggle('show', !st.reps && !!name && intro > .6);
+    hud.pose.classList.toggle('show', !phoneMode && !st.reps && !!name && intro > .6);
     if (name !== lastName) { hud.pose.querySelector('span').textContent = name; lastName = name; }
 
     if (st.angle) {

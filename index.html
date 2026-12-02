@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#e9e9ee" media="(prefers-color-scheme: light)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=13">
 <script>
   // Theme before first paint, so there's no flash.
   try { var t = localStorage.getItem('narz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -37,6 +37,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19V5l12 14V5"/><circle cx="6" cy="5" r="1.6"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="5" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
     <span>Narz Alcaide</span>
   </a>
+  <button class="pill glass lg back" id="btn-back" type="button" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><span>Projects</span></button>
   <div class="top-r">
     <button class="pill glass lg" id="btn-plain" type="button">Quick view</button>
     <button class="pill glass lg icon" id="btn-theme" type="button" aria-label="Switch light or dark">
@@ -53,6 +54,9 @@
   <nav class="rail" aria-label="Sections"></nav>
 </div>
 </aside>
+
+<!-- Phones only: the project list, filled in by app.js from the sections below. -->
+<nav class="cards" id="work" aria-label="Projects"></nav>
 
 <main class="panel glass" id="panel">
 <div class="panel-scroll">
@@ -269,6 +273,33 @@
     </dl>
   </section>
 
+  <section id="ask" data-pose="Watching the feeds">
+    <p class="kicker">Ask · visitor check</p>
+    <h2>Ask me anything</h2>
+    <p class="tag">Before you do: see what your browser already tells every site you open.</p>
+    <div id="scan"></div>
+    <div class="lesson" id="lesson">
+      <h3>What that means</h3>
+      <p>Any website you open can read most of this without asking. The location is a guess from your IP address, usually your area or your provider's, not your street. None of it is your name, but together it helps trackers recognize the same device again.</p>
+      <h3>How to share less</h3>
+      <ul>
+        <li><b>Look before you tap.</b> Opening a link is enough to share your IP address, even if you type nothing.</li>
+        <li><b>Hide your IP when it matters.</b> A VPN or iCloud Private Relay shows sites a different address. With a VPN, you're trusting the VPN company instead.</li>
+        <li><b>Use a browser that limits tracking,</b> like Safari, Firefox or Brave.</li>
+        <li><b>Say no to location, camera and contacts</b> unless the site really needs them.</li>
+      </ul>
+    </div>
+    <h3>Now, your question</h3>
+    <div class="qa">
+      <details name="ask"><summary>Are you available?</summary><p>I'm open to cloud, security and AI automation roles. My remote consultant role starts in December 2026, and I graduate in April 2027, so send me the role and the timing and we can see if it fits.</p><button type="button" data-go="contact">Contact me</button></details>
+      <details name="ask"><summary>What's your security experience?</summary><p>Seven months as an intern on a cloud engineering and cybersecurity team: fixing vulnerability findings on Linux and Windows servers, tracing why patches failed, and running software audits. I closed 59 of 61 tickets. For my thesis I built the software for TANOD, a gateway that protects IP cameras from attacks.</p><button type="button" data-go="experience">See my experience</button><button type="button" data-go="tanod">Open TANOD</button></details>
+      <details name="ask"><summary>What have you built with AI agents?</summary><p>A supplement ops agent, where three Gemini agents explain bad data, suggest reorders and draft the weekly report. The math stays in code, and a person approves every reorder. It runs on demo data.</p><button type="button" data-go="ops">Open the ops agent</button><button type="button" data-go="hq">Open LifeOS HQ</button></details>
+      <details name="ask"><summary>Do you write the code yourself?</summary><p>AI coding tools write most of it. I decide what the product does and what it refuses to do, test it on real devices, and ship it.</p><button type="button" data-go="about">How I work</button></details>
+      <details name="ask"><summary>Can you build something for my business?</summary><p>Yes. I build pages and small apps for coaches and small businesses. The coaching page here is a working example, with a tap-to-answer apply quiz.</p><button type="button" data-go="coaching">See the coaching page</button><button type="button" data-go="contact">Contact me</button></details>
+      <details name="ask"><summary>Is this an AI chatbot?</summary><p>No. These answers are written ahead of time, so nothing you tap here is sent to an AI. If yours isn't listed, email me and I'll answer it myself.</p><button type="button" data-go="contact">Contact me</button></details>
+    </div>
+  </section>
+
   <section id="contact" data-pose="Waving">
     <p class="kicker">Contact</p>
     <h2>Let's build something</h2>
@@ -287,6 +318,6 @@
 <nav class="dock glass" aria-label="Sections"></nav>
 
 <noscript><style>.panel section{display:block!important}#stage,.hud,.zoom,.dock,.blobs{display:none}body{overflow:auto!important}</style></noscript>
-<script type="module" src="app.js?v=32"></script>
+<script type="module" src="app.js?v=34"></script>
 </body>
 </html>
