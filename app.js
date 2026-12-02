@@ -1,8 +1,8 @@
 // Pose lab: a jointed figure on a 3D stage, drawn the way Flex and Count draws a body
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
-import { createPlay } from './play-pose.js?v=1';
-import { makeWalk } from './play-walk.js?v=1';
+import { createPlay } from './play-pose.js?v=2';
+import { makeWalk } from './play-walk.js?v=2';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -163,7 +163,7 @@ function go(id, { push = true, scroll = true, replace = false } = {}) {
   if (push) history[phone && moved && !replace ? 'pushState' : 'replaceState'](null, '', id === 'about' ? location.pathname + location.search : '#/' + id);
   stage.enter(id === 'ask' ? 'tanod' : id); // Ask borrows the security room
 }
-const isPhone = () => innerWidth <= 820;
+const isPhone = () => innerWidth <= 980; // the same width as the phone block in style.css and play-pose.js
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
@@ -178,6 +178,7 @@ addEventListener('hashchange', () => go(fromHash(), { push: false }));
 addEventListener('keydown', e => {
   if (e.target.closest('input, textarea, summary') || e.metaKey || e.ctrlKey || e.altKey) return;
   const i = SECTIONS.findIndex(s => s.id === current);
+  if (isPhone() && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) return; // the whole page scrolls there
   if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { go(SECTIONS[(i + 1) % SECTIONS.length].id); e.preventDefault(); }
   if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { go(SECTIONS[(i + SECTIONS.length - 1) % SECTIONS.length].id); e.preventDefault(); }
 });
@@ -1064,10 +1065,11 @@ function makeStage() {
   cam.zoom = 1; cam.z = 1;
   const setZoom = z => { cam.zoom = Math.max(.6, Math.min(2.4, z)); $('#hud-hint').classList.add('gone'); };
   canvas.addEventListener('wheel', e => { if (isPhone() && !e.ctrlKey) return; e.preventDefault(); setZoom(cam.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0011))); }, { passive: false });
-  let pinch = 0; const spread = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-  canvas.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch = spread(e); dragging = false; e.preventDefault(); } }, { passive: false });
-  canvas.addEventListener('touchmove', e => { if (e.touches.length === 2 && pinch) { e.preventDefault(); const d = spread(e); setZoom(cam.zoom * d / pinch); pinch = d; } }, { passive: false });
-  canvas.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = 0; });
+  let pinch = 0; // targetTouches: a thumb on the joystick is not part of a pinch
+  const spread = e => Math.hypot(e.targetTouches[0].clientX - e.targetTouches[1].clientX, e.targetTouches[0].clientY - e.targetTouches[1].clientY);
+  canvas.addEventListener('touchstart', e => { if (e.targetTouches.length === 2) { pinch = spread(e); dragging = false; e.preventDefault(); } }, { passive: false });
+  canvas.addEventListener('touchmove', e => { if (e.targetTouches.length === 2 && pinch) { e.preventDefault(); const d = spread(e); setZoom(cam.zoom * d / pinch); pinch = d; } }, { passive: false });
+  canvas.addEventListener('touchend', e => { if (e.targetTouches.length < 2) pinch = 0; });
   for (const ev of ['gesturestart', 'gesturechange']) canvas.addEventListener(ev, e => e.preventDefault());
   $('#zoom-in').addEventListener('click', () => setZoom(cam.zoom * 1.3));
   $('#zoom-out').addEventListener('click', () => setZoom(cam.zoom / 1.3));
@@ -1093,7 +1095,7 @@ function makeStage() {
   const dbgPose = new URLSearchParams(location.search).get('pose'); // ?pose=mostMuscular holds one pose, for tuning
   let st = STATES.about, stId = 'about', tState = 0, tAll = 0, reps = 0, repDown = { L: true, R: true }, phoneOn = 0, intro = 0, lastName = '', bellK = 0, peakK = 0, curlK = 0;
   let play = null; // pose buttons and look control, see play-pose.js
-  // walking with WASD, see play-walk.js
+  // walking with WASD or the joystick, see play-walk.js
   const walkHint = document.createElement('div');
   walkHint.className = 'hint'; walkHint.innerHTML = '<span>WASD to walk</span>'; hud.hint.after(walkHint);
   const walk = makeWalk({ fig, J, canvas, hint: walkHint, isPhone });

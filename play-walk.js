@@ -1,4 +1,4 @@
-// Walking: WASD (or the arrow keys) moves the figure around its room. Desktop only.
+// Walking: WASD (or the arrow keys) moves the figure around its room. In the phone layout a joystick does, while Play is open.
 // app.js calls before() ahead of the pose and after() behind it, every frame. The walk is laid over
 // whatever pose is playing, so it blends in and out of any of them.
 //   window 'figure:move'  is sent when the visitor starts walking.
@@ -111,10 +111,46 @@ function wayHome(room, x, z) {
   return best || [0, 0];
 }
 
+const STYLE = `
+.stick { display: none; }
+@media (max-width: 980px) {
+  body.play-open:not(.plain) .stick { display: block; }
+  body.play-open .hint { display: none; } /* no room for it next to the joystick */
+  .stick { --d: 104px; position: absolute; z-index: 5; right: max(14px, var(--side, 0px)); top: calc(var(--stage, 40svh) - var(--d) - 12px); width: var(--d); height: var(--d); border-radius: 50%; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .stick svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--soft, #777); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .stick i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: var(--ink, #111); opacity: .85; transition: transform .2s; }
+  .stick.on i { transition: none; opacity: 1; }
+}
+`;
+
 export function makeWalk({ fig, J, canvas, hint, isPhone }) {
   /* --- keys --- */
   const KEYS = { KeyW: [0, 1], KeyS: [0, -1], KeyA: [-1, 0], KeyD: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-  const held = new Set(), letGo = () => held.clear();
+  const held = new Set();
+  const letGo = () => { held.clear(); drop(); };
+
+  /* --- joystick --- */
+  const css = document.createElement('style'); css.textContent = STYLE; document.head.append(css);
+  const pad = document.createElement('div'), REACH = 32; // how far the knob goes, px
+  pad.className = 'stick glass'; pad.setAttribute('aria-hidden', 'true');
+  pad.innerHTML = '<svg viewBox="0 0 104 104"><path d="M47 14l5-5 5 5M47 90l5 5 5-5M14 47l-5 5 5 5M90 47l5 5-5 5"/></svg><i></i>';
+  document.body.append(pad);
+  const knob = pad.querySelector('i'), stick = { x: 0, y: 0, id: null };
+  function push(ev) {
+    const r = pad.getBoundingClientRect(); let dx = ev.clientX - r.left - r.width / 2, dy = ev.clientY - r.top - r.height / 2;
+    const l = Math.hypot(dx, dy); if (l > REACH) { dx *= REACH / l; dy *= REACH / l; }
+    knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    const far = Math.min(1, l / REACH) > .18; // a resting thumb doesn't walk
+    stick.x = far ? dx / REACH : 0; stick.y = far ? -dy / REACH : 0;
+  }
+  function drop() { stick.x = stick.y = 0; stick.id = null; knob.style.transform = ''; pad.classList.remove('on'); }
+  pad.addEventListener('pointerdown', ev => { if (stick.id !== null) return; ev.preventDefault(); stick.id = ev.pointerId; pad.setPointerCapture(ev.pointerId); pad.classList.add('on'); push(ev); });
+  pad.addEventListener('pointermove', ev => { if (ev.pointerId === stick.id) push(ev); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, ev => { if (ev.pointerId === stick.id) drop(); });
+  pad.addEventListener('touchstart', ev => ev.preventDefault(), { passive: false }); // no page scroll, no long-press menu
+  pad.addEventListener('contextmenu', ev => ev.preventDefault());
+
+  /* --- key presses --- */
   // Arrow keys change pages, so they only walk once the visitor is using the figure: after a click on the stage or a WASD step.
   // Clicking or tabbing to anything else gives them back.
   let mine = false;
@@ -123,10 +159,10 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
   addEventListener('keydown', e => {
     if (!KEYS[e.code]) { if (e.ctrlKey || e.metaKey || e.altKey) letGo(); return; } // a Mac sends no keyup while Cmd is down
     if (e.ctrlKey || e.metaKey || e.altKey) { letGo(); return; }
-    if (isPhone() || document.body.classList.contains('plain') || document.querySelector('.menu.open, dialog[open], [aria-modal="true"]:not([hidden])')) { letGo(); return; }
+    if (document.body.classList.contains('plain') || document.querySelector('.menu.open, dialog[open], [aria-modal="true"]:not([hidden])')) { letGo(); return; }
     const el = document.activeElement, arrow = e.code.startsWith('Arrow');
     if (el && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
-    if (arrow && (!mine || (el && el.closest('summary, .panel')))) return;
+    if (arrow && (isPhone() || !mine || (el && el.closest('summary, .panel')))) return;
     if (arrow) { e.preventDefault(); e.stopImmediatePropagation(); } // ahead of the page switch in app.js
     else mine = true;
     if (!e.repeat) held.add(e.code); // a key still down after a page change has to be pressed again
@@ -155,11 +191,12 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
     let kx = 0, ky = 0;
     for (const k of held) { kx += KEYS[k][0]; ky += KEYS[k][1]; }
     kx = Math.sign(kx); ky = Math.sign(ky);
+    if (!kx && !ky) { kx = stick.x; ky = stick.y; }
     if (kx || ky) {
       if (mode !== 'free' || picked || idle > .3) dispatchEvent(new CustomEvent('figure:move'));
       mode = 'free'; picked = false; idle = 0; hint.classList.add('gone');
-      const l = Math.hypot(kx, ky), s = Math.sin(camYaw), c = Math.cos(camYaw);
-      return [(kx * c - ky * s) / l, (-kx * s - ky * c) / l, 1];
+      const far = Math.hypot(kx, ky), s = Math.sin(camYaw), c = Math.cos(camYaw);
+      return [(kx * c - ky * s) / far, (-kx * s - ky * c) / far, Math.min(1, far)];
     }
     if (mode === 'free') {
       idle = busy ? 0 : idle + dt; // turning the camera counts as still using it
@@ -177,8 +214,7 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
   function before(dt, id, yaw, camYaw, busy) {
     if (laid) { for (const n of JOINTS) J[n].quaternion.copy(kept[n]); J.hips.position.copy(keptHips); laid = false; } // take last frame's walk off again
     roomId = id; roomYaw = yaw;
-    if (isPhone() && mode !== 'home') reset();
-    if (mode === 'home' && !held.size) { if (w) w = w < .004 ? 0 : w * Math.exp(-dt * 7); return; }
+    if (mode === 'home' && !held.size && !stick.x && !stick.y) { if (w) w = w < .004 ? 0 : w * Math.exp(-dt * 7); return; }
     const x0 = x, z0 = z, f0 = face, room = ROOMS[id];
     if (mode === 'leave') {
       // The camera moves back together with the figure, so on screen it stays put while the rooms change.

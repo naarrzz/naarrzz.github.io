@@ -24,8 +24,8 @@ const STYLE = `
 .play-grid button.normal { background: transparent; box-shadow: inset 0 0 0 1px rgba(128,128,128,.4); }
 .play-note { margin: 10px 2px 0; font: 500 11.5px/1.35 var(--font, system-ui); color: var(--soft, #777); }
 body.plain .play { display: none; }
-@media (max-width: 820px) {
-  .play { position: absolute; z-index: 5; bottom: auto; left: 14px; top: calc(var(--stage, 40svh) - 58px); }
+@media (max-width: 980px) {
+  .play { position: absolute; z-index: 5; bottom: auto; left: max(14px, var(--side, 0px)); top: calc(var(--stage, 40svh) - 58px); }
   .play-pill { right: auto; left: 0; }
   .play-btn { height: 36px; }
   .play-grid { max-height: none; overflow: visible; }
@@ -61,7 +61,7 @@ export function createPlay({ THREE, POSE, J, camera, canvas, isPhone, D, onPick 
   function mark() { for (const [k, b] of buttons) b.setAttribute('aria-pressed', String(k === st.held)); }
   function pick(key) { st.held = key; mark(); window.dispatchEvent(new CustomEvent('figure:pose')); if (onPick) onPick(key); }
   function release() { st.held = null; mark(); }
-  btn.addEventListener('click', () => { st.open = !st.open; root.classList.toggle('open', st.open); btn.setAttribute('aria-expanded', String(st.open)); });
+  btn.addEventListener('click', () => { st.open = !st.open; root.classList.toggle('open', st.open); document.body.classList.toggle('play-open', st.open); /* shows the joystick, see play-walk.js */ btn.setAttribute('aria-expanded', String(st.open)); });
   window.addEventListener('figure:move', release); // the walking session takes over
   addEventListener('pointermove', ev => {
     if (ev.pointerType !== 'mouse') return;
