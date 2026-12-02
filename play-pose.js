@@ -8,15 +8,16 @@ const NAMES = [ // [POSE key, button label]
   ['thinking', 'Thinking'], ['watch', 'Check the time'], ['onCall', 'On a call'], ['typing', 'Typing'],
 ];
 const STYLE = `
-.play { position: fixed; z-index: 4; bottom: 22px; right: calc(50% + 62px); }
-.play-btn { height: 36px; padding: 0 16px; border: 0; border-radius: 99px; font: 600 13px/1 var(--font, system-ui); color: var(--ink, inherit); background: transparent; cursor: pointer; }
+.play { position: fixed; z-index: 4; bottom: 22px; left: var(--mid, 50%); width: 0; height: 36px; } /* a point in the middle of the free strip between the two cards */
+.play-pill { position: absolute; right: 46px; bottom: 0; padding: 3px; border-radius: 99px; }
+.play-btn { display: block; height: 30px; padding: 0 16px; border: 0; border-radius: 99px; font: 600 13px/1 var(--font, system-ui); color: var(--ink, inherit); background: transparent; cursor: pointer; }
 .play-btn:hover { background: rgba(128,128,128,.18); }
 .play-btn[aria-expanded="true"] { background: rgba(128,128,128,.22); }
 .play-btn.glass { background: transparent; }
-.play-menu { position: absolute; bottom: 46px; right: 0; width: min(330px, calc(100vw - 32px)); padding: 12px; border-radius: 22px; display: none; }
+.play-menu { --w: clamp(250px, calc(var(--gap, 380px) - 24px), 440px); position: absolute; bottom: 46px; left: calc(var(--w) / -2); width: var(--w); padding: 12px; border-radius: 22px; display: none; }
 .play.open .play-menu { display: block; }
 .play-menu h3 { margin: 0 0 8px; font: 500 11px var(--mono, monospace); letter-spacing: .04em; text-transform: uppercase; color: var(--faint, #888); }
-.play-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.play-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 122px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(128,128,128,.5) transparent; } /* low, so the figure stays in view; the last row is cut to show there is more */
 .play-grid button { border: 0; border-radius: 99px; padding: 8px 12px; font: 600 12.5px/1.1 var(--font, system-ui); color: var(--ink, inherit); background: rgba(128,128,128,.16); cursor: pointer; }
 .play-grid button:hover { background: rgba(128,128,128,.28); }
 .play-grid button[aria-pressed="true"] { background: var(--ink, #111); color: var(--page, #fff); }
@@ -24,8 +25,11 @@ const STYLE = `
 .play-note { margin: 10px 2px 0; font: 500 11.5px/1.35 var(--font, system-ui); color: var(--soft, #777); }
 body.plain .play { display: none; }
 @media (max-width: 820px) {
-  .play { position: absolute; z-index: 5; bottom: auto; left: 14px; top: calc(var(--stage, 40svh) - 46px); right: auto; }
-  .play-menu { bottom: auto; right: auto; left: 0; top: 44px; width: min(360px, calc(100vw - 28px)); }
+  .play { position: absolute; z-index: 5; bottom: auto; left: 14px; top: calc(var(--stage, 40svh) - 58px); }
+  .play-pill { right: auto; left: 0; }
+  .play-btn { height: 36px; }
+  .play-grid { max-height: none; overflow: visible; }
+  .play-menu { bottom: auto; left: 0; top: 50px; width: min(360px, calc(100vw - 28px)); }
   .play-note.desk { display: none; }
 }
 `;
@@ -41,7 +45,7 @@ export function createPlay({ THREE, POSE, J, camera, canvas, isPhone, D, onPick 
   const root = document.createElement('div'); root.className = 'play';
   root.innerHTML = `<div class="play-menu glass" id="play-menu" role="group" aria-label="Pose buttons"><h3>Pick a pose</h3><div class="play-grid"></div>
     <p class="play-note desk">Your cursor moves the head too.</p></div>
-    <div class="glass" style="border-radius:99px;padding:3px"><button type="button" class="play-btn" aria-expanded="false" aria-controls="play-menu">Play</button></div>`;
+    <div class="play-pill glass"><button type="button" class="play-btn" aria-expanded="false" aria-controls="play-menu">Play</button></div>`;
   document.body.append(root);
   const btn = root.querySelector('.play-btn'), grid = root.querySelector('.play-grid');
   const buttons = new Map();
@@ -51,7 +55,8 @@ export function createPlay({ THREE, POSE, J, camera, canvas, isPhone, D, onPick 
     b.addEventListener('click', () => pick(key)); grid.append(b); buttons.set(key, b);
   }
   const back = document.createElement('button'); back.type = 'button'; back.className = 'normal'; back.textContent = 'Back to normal';
-  back.addEventListener('click', () => release()); grid.append(back);
+  back.addEventListener('click', () => { release(); window.dispatchEvent(new CustomEvent('figure:normal')); }); // play-walk.js sends the figure home
+  grid.append(back);
 
   function mark() { for (const [k, b] of buttons) b.setAttribute('aria-pressed', String(k === st.held)); }
   function pick(key) { st.held = key; mark(); window.dispatchEvent(new CustomEvent('figure:pose')); if (onPick) onPick(key); }

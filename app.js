@@ -2,6 +2,7 @@
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
 import { createPlay } from './play-pose.js?v=1';
+import { makeWalk } from './play-walk.js?v=1';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -1092,8 +1093,14 @@ function makeStage() {
   const dbgPose = new URLSearchParams(location.search).get('pose'); // ?pose=mostMuscular holds one pose, for tuning
   let st = STATES.about, stId = 'about', tState = 0, tAll = 0, reps = 0, repDown = { L: true, R: true }, phoneOn = 0, intro = 0, lastName = '', bellK = 0, peakK = 0, curlK = 0;
   let play = null; // pose buttons and look control, see play-pose.js
+  // walking with WASD, see play-walk.js
+  const walkHint = document.createElement('div');
+  walkHint.className = 'hint'; walkHint.innerHTML = '<span>WASD to walk</span>'; hud.hint.after(walkHint);
+  const walk = makeWalk({ fig, J, canvas, hint: walkHint, isPhone });
+
   function enter(id) {
     if (play) play.release(); // a page change goes back to the normal pose cycle
+    walk.reset();
     stId = STATES[id] ? id : 'about'; st = STATES[stId]; tState = 0; reps = 0; repDown = { L: true, R: true };
     hud.reps.querySelector('b').textContent = '0';
     cam.tYaw = st.cam[0]; cam.tPitch = st.cam[1]; cam.tDist = st.cam[2]; cam.drag = 0; cam.dragPitch = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); // after full turns, come back the short way
@@ -1124,6 +1131,8 @@ function makeStage() {
       const a = $('.intro').getBoundingClientRect(), b = panel.getBoundingClientRect();
       viewShift = W / 2 - (a.right + b.left) / 2;
       $('#hud-zoom').style.left = ((a.right + b.left) / 2) + 'px';
+      document.documentElement.style.setProperty('--mid', ((a.right + b.left) / 2) + 'px'); // the free strip between the cards, for the Play menu
+      document.documentElement.style.setProperty('--gap', (b.left - a.right) + 'px');
     }
     else $('#hud-zoom').style.left = '';
     camera.fov = isPhone() ? 36 : 32;
@@ -1145,14 +1154,20 @@ function makeStage() {
       const box = new THREE.Box3(), inv = new THREE.Matrix4(); w.g.updateMatrixWorld(true); inv.copy(w.g.matrixWorld).invert();
       w.parts = w.g.children.map(o => {
         const c = box.setFromObject(o).isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()).applyMatrix4(inv);
-        return { o, c, off: c.clone().sub(o.position), hid: false };
+        const r = box.isEmpty() ? 0 : Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
+        return { o, c, off: c.clone().sub(o.position), hid: false, r, tall: r > .12 && r < 1.4 && box.max.y - box.min.y > 1.2 && box.min.y < .5 };
       });
     }
     const sx = Math.sin(yaw), sz = Math.cos(yaw);
+    // where the figure stands in this room, and how far it has walked from its spot (0 to 1)
+    const rc = Math.cos(w.g.rotation.y), rs = Math.sin(w.g.rotation.y), fx = fig.position.x * rc - fig.position.z * rs, fz = fig.position.x * rs + fig.position.z * rc, away = Math.min(1, Math.hypot(fx, fz));
     for (const q of w.parts) {
       q.c.copy(q.off).add(q.o.position);
-      const near = (q.c.z < -2.3 ? 0 : q.c.x * sx) + q.c.z * sz; // what hangs on the back wall goes together with it
-      const hid = near > (q.hid ? 1.4 : 1.6) && near - q.c.z > .8; // props placed in front on purpose stay at the normal angle
+      const dx = q.c.x - fx, dz = q.c.z - fz, back = q.c.z < -2.3;
+      const near = (back ? 0 : dx * sx) + dz * sz; // what hangs on the back wall goes together with it
+      const m = back ? 1 - away * (1 - Math.min(1, Math.abs(dz) * .26)) : 1; // close to the back wall, it gets in the way sooner
+      let hid = near > (q.hid ? 1.4 : 1.6) * m && near - dz > .8 * m; // props placed in front on purpose stay at the normal angle
+      if (!hid && away > .5 && q.tall) hid = near > .3 && Math.abs(dx * sz - dz * sx) < q.r + (q.hid ? .3 : .2); // tall things the figure walked behind
       if (hid === q.hid) continue;
       q.hid = hid;
       q.o.traverse(m => { if (!m.isLight) m.layers.set(hid ? 1 : 0); });
@@ -1171,14 +1186,18 @@ function makeStage() {
 
     // pose
     if (!play) play = createPlay({ THREE, POSE, J, camera, canvas, isPhone, D });
-    const held = play.held, p = held ? alive(held, t) : dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : st.pose(t);
+    // Order matters: the walk comes off first (what it saved still has the look in it), then the look, then the pose goes on.
+    walk.before(dt, stId, STATES[stId].cam[0], cam.yaw, dragging);
+    const rest = walk.rest; // walked off somewhere: the room's own scene waits until the figure is back
+    const held = play.held, p = held ? alive(held, t) : dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : rest ? alive('relaxed', t) : st.pose(t);
     play.unlook();
     applyPose(p, 1 - Math.exp(-dt * (reduceMotion ? 60 : 5.5)));
     play.look(dt, reduceMotion);
     J.hips.position.y += (1.0 + (p.y || 0) - J.hips.position.y) * (1 - Math.exp(-dt * 5.5));
     J.hips.position.x += ((p.x || 0) - J.hips.position.x) * (1 - Math.exp(-dt * 5.5)); // weight shifts over the standing leg
     J.hips.position.z += ((p.z || 0) - J.hips.position.z) * (1 - Math.exp(-dt * 5.5)); // hips pushed back
-    shadow.position.x = J.hips.position.x;
+    walk.after();
+    shadow.position.x = fig.position.x + J.hips.position.x * Math.cos(fig.rotation.y); shadow.position.z = fig.position.z - J.hips.position.x * Math.sin(fig.rotation.y);
     { // lower abs follow how far the torso is actually bent (not the target pose), blending smoothly between their two anchors
       J.hips.updateMatrixWorld(true);
       const bend = (J.spine.rotation.x + J.chest.rotation.x) * 57.3, u = Math.min(1, Math.max(0, (bend + 12) / 16)), kb = u * u * (3 - 2 * u);
@@ -1210,7 +1229,7 @@ function makeStage() {
 
     // counted arm(s) in red
     for (const k of ['L', 'R']) {
-      const hot = (st.hot || '').includes(k);
+      const hot = !rest && !held && (st.hot || '').includes(k);
       for (const m of arms[k].bones) { m.material = hot ? mHot : mBone; m.scale.x = m.scale.z = hot ? 2.1 : 1; }
       for (const m of arms[k].bodies) m.material = hot ? mHotBody : mBody;
       for (const m of arms[k].joints) { m.material = hot ? mHotJoint : mJoint; m.scale.setScalar(hot ? .03 : .013); }
@@ -1228,7 +1247,7 @@ function makeStage() {
     cam.dist += (dist - cam.dist) * kc;
     right.set(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
     const sideGap = phoneMode ? .62 : .8;
-    look.set(0, (phoneMode ? 1.02 : .98) + Math.max(0, cam.z - 1) * .2, 0).addScaledVector(right, phoneOn * sideGap * .6 / Math.max(1, cam.z));
+    look.set(0, (phoneMode ? 1.02 : .98) + Math.max(0, cam.z - 1) * .2, 0).addScaledVector(right, phoneOn * sideGap * .6 / Math.max(1, cam.z)).add(walk.at);
     const cd = cam.dist / cam.z;
     camera.position.set(look.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cd, Math.max(.12, look.y + Math.sin(cam.pitch) * cd), look.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cd);
     camera.lookAt(look);
@@ -1252,7 +1271,7 @@ function makeStage() {
     }
 
     // phone floats on the figure's side, facing the camera
-    phone.position.set(0, 1.12 + Math.sin(tAll * 1.1) * .02, 0).addScaledVector(right, sideGap + .1).addScaledVector(v3.set(Math.sin(cam.yaw), 0, Math.cos(cam.yaw)), .45);
+    phone.position.set(0, 1.12 + Math.sin(tAll * 1.1) * .02, 0).addScaledVector(right, sideGap + .1).addScaledVector(v3.set(Math.sin(cam.yaw), 0, Math.cos(cam.yaw)), .45).add(walk.at);
     phone.rotation.set(-.04 + py * .15, cam.yaw - .28 + Math.sin(tAll * .6) * .1 + px * .3, .03);
     phone.scale.setScalar(Math.max(.0001, phoneOn * (phoneMode ? 1 : 1.12)));
     phone.visible = phoneOn > .01;
@@ -1260,7 +1279,7 @@ function makeStage() {
     fig.updateMatrixWorld(true);
 
     // reps and elbow angle (same thresholds as the app: past 160 is down, under 50 is a rep)
-    if (st.reps) {
+    if (st.reps && !rest && !held) {
       for (const k of ['L', 'R']) {
         if (!(st.hot || '').includes(k)) continue;
         const a = elbowAngle(k);
@@ -1272,10 +1291,10 @@ function makeStage() {
         }
       }
     }
-    hud.reps.classList.toggle('show', !!st.reps && intro > .6);
-    hud.angle.classList.toggle('show', !!st.angle && intro > .6);
-    const name = play && play.held ? play.label : st.name ? st.name(t) : '';
-    hud.pose.classList.toggle('show', !phoneMode && !st.reps && !!name && intro > .6);
+    hud.reps.classList.toggle('show', !!st.reps && !rest && !held && intro > .6);
+    hud.angle.classList.toggle('show', !!st.angle && !rest && !held && intro > .6);
+    const name = held ? play.label : st.name && !rest ? st.name(t) : '';
+    hud.pose.classList.toggle('show', !phoneMode && (!st.reps || held) && !!name && intro > .6);
     if (name !== lastName) { hud.pose.querySelector('span').textContent = name; lastName = name; }
 
     if (st.angle) {
@@ -1283,14 +1302,16 @@ function makeStage() {
       hud.angle.querySelector('b').textContent = Math.round(a) + '°';
       J['el' + st.angle].getWorldPosition(b3); place(hud.angle, b3, -84, -14);
     }
-    b3.set(0, 1.98, 0);
-    if (st.reps) place(hud.reps, b3, phoneMode ? (phoneOn > .5 ? -128 : 44) : 30, phoneMode ? (phoneOn > .5 ? -30 : 6) : -20);
+    b3.set(fig.position.x, 1.98, fig.position.z);
+    if (st.reps && !held) place(hud.reps, b3, phoneMode ? (phoneOn > .5 ? -128 : 44) : 30, phoneMode ? (phoneOn > .5 ? -30 : 6) : -20);
     else place(hud.pose, b3, 0, phoneMode ? -4 : -30, true);
-    place(hud.hint, v3.set(0, -.02, 0), 0, 10, true);
+    place(hud.hint, v3.set(fig.position.x, -.02, fig.position.z), 0, 10, true);
+    if (!phoneMode) place(walkHint, v3.set(fig.position.x, -.02, fig.position.z), 0, 28, true);
 
     // wrist trail
-    const tk = (st.hot || '').includes('R') ? 'R' : (st.hot ? 'L' : null);
+    const tk = rest || held ? null : (st.hot || '').includes('R') ? 'R' : (st.hot ? 'L' : null);
     trail.visible = !!tk && !reduceMotion;
+    if (!tk) trailInit = false;
     if (tk) {
       J['wr' + tk].getWorldPosition(c3);
       if (!trailInit) { for (let i = 0; i < TRAIL; i++) trailPos.set([c3.x, c3.y, c3.z], i * 3); trailInit = true; }
