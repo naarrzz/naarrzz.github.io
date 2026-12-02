@@ -72,32 +72,31 @@ dock.innerHTML = '<span class="thumb"></span>' + TABS.map(([k, label]) => `<butt
     }
     const nx = PROJECTS[i + 1] || byId.experience, b = document.createElement('button');
     b.type = 'button'; b.className = 'next'; b.dataset.go = nx.id; if (nx.c) b.style.setProperty('--c', nx.c);
-    b.innerHTML = `<small>${isProject(nx.id) ? 'Next project' : 'Up next'}</small><b>${nx.label}</b><span>${($(`#${nx.id} .tag`) || $(`#${nx.id} h2`)).textContent}</span><em>${reduceMotion ? 'Tap to open' : 'Keep scrolling, or tap to open'}</em><i></i>`;
+    b.innerHTML = `<small>${isProject(nx.id) ? 'Next project' : 'Up next'}</small><b>${nx.label}</b><em>${reduceMotion ? 'Tap to open' : 'Keep scrolling, or tap to open'}</em><i></i>`;
     sec.append(b);
   });
 }
 
 // Keep scrolling past the end of a project and the next one opens by itself.
 // Only a scroll that starts with the next card in view can open it, so one fast flick down the page stops at the card.
-let nextTimer = 0, nextHold = 0, nextP = 0, armed = false, touchY = null, lastMove = 0;
-function holdNext(ms = 900) { clearTimeout(nextTimer); nextTimer = 0; nextHold = performance.now() + ms; nextP = 0; armed = false; }
+let nextTimer = 0, nextHold = 0, nextP = 0, armed = false, touchY = 0, lastMove = 0;
+function stopNext() { clearTimeout(nextTimer); nextTimer = 0; $('.next.filling')?.classList.remove('filling'); }
+function holdNext(ms = 900) { stopNext(); nextHold = performance.now() + ms; nextP = 0; armed = false; }
 function syncNext(pushed) {
   const b = isPhone() && isProject(current) && !reduceMotion && !document.body.classList.contains('plain') && $(`#${current} .next`);
   if (!b) return;
-  const max = document.documentElement.scrollHeight - innerHeight, left = max - scrollY, run = Math.min(b.offsetHeight * .8, max);
+  const max = document.documentElement.scrollHeight - innerHeight, left = max - scrollY, run = Math.min(160, max);
   nextP = Math.max(0, Math.min(1, 1 - left / run));
-  b.style.setProperty('--p', nextP.toFixed(3));
-  if (left > 6) { clearTimeout(nextTimer); nextTimer = 0; return; }
+  if (left > 6) { stopNext(); return; }
   if (nextTimer || !(armed || pushed) || performance.now() < nextHold) return;
-  // A short beat with the bar full, so scrolling back up still cancels it.
-  nextTimer = setTimeout(() => { nextTimer = 0; go(b.dataset.go, { replace: true }); }, 350);
+  // The bar fills only now, at the end of the page, so people see it happen. Scrolling back up empties it and cancels.
+  b.classList.add('filling');
+  nextTimer = setTimeout(() => { nextTimer = 0; go(b.dataset.go, { replace: true }); }, 1000); // .next.filling in style.css takes .9s
 }
-// A new scroll: a finger going down, or a wheel or key after a pause.
-function newMove() { const t = performance.now(); if (touchY === null && t - lastMove > 250) armed = nextP > .3; lastMove = t; }
+// A new scroll is a finger going down, or the wheel after a pause. Scroll events don't count: a slow phone leaves gaps in them.
 addEventListener('touchstart', e => { touchY = e.touches[0].clientY; armed = nextP > .3; }, { passive: true });
 addEventListener('touchmove', e => { if (armed && touchY - e.touches[0].clientY > 24) syncNext(true); }, { passive: true });
-for (const t of ['touchend', 'touchcancel']) addEventListener(t, () => { touchY = null; lastMove = performance.now(); }, { passive: true });
-addEventListener('wheel', e => { newMove(); if (armed && e.deltaY > 0) syncNext(true); }, { passive: true });
+addEventListener('wheel', e => { const t = performance.now(); if (t - lastMove > 250) armed = nextP > .3; lastMove = t; if (armed && e.deltaY > 0) syncNext(true); }, { passive: true });
 
 /* The menu at the top right: every project, one tap away. */
 const menu = $('#menu'), menuBtn = $('#btn-menu');
@@ -127,7 +126,7 @@ const workY = () => cards.getBoundingClientRect().top + scrollY - 28;
 let homeY = 0; // where Home was scrolled to, so Back returns to the same card
 addEventListener('scroll', () => {
   if (!isPhone()) return;
-  newMove(); syncDock(); syncNext();
+  syncDock(); syncNext();
 }, { passive: true });
 dock.addEventListener('click', e => {
   const b = e.target.closest('[data-tab]');
@@ -151,7 +150,6 @@ function go(id, { push = true, scroll = true, replace = false } = {}) {
   const phone = isPhone() && !document.body.classList.contains('plain'), moved = id !== current;
   if (phone && moved && current === 'about') homeY = scrollY;
   current = id; holdNext();
-  for (const b of panel.querySelectorAll('.next')) b.style.removeProperty('--p');
   document.body.dataset.s = id;
   for (const sec of panel.querySelectorAll('section')) sec.classList.toggle('on', sec.id === id);
   for (const b of document.querySelectorAll('[data-go]')) b.setAttribute('aria-current', b.dataset.go === id);

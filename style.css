@@ -277,14 +277,14 @@ body.plain .panel section > * { animation: none; }
   body:not(.plain) .folds.open > .meta, body:not(.plain) .folds.open > .what, body:not(.plain) .folds.open > .how { display: block; }
   .folds > .meta { margin-top: 18px; }
   .more { order: 2; min-height: 48px; margin-top: 12px; border-radius: 99px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line); font-size: 16px; font-weight: 600; }
-  /* The end of a project is a tall card for the next one. Scrolling through it fills the bar, then it opens. */
-  .next { order: 4; position: relative; overflow: hidden; width: 100%; min-height: 40svh; margin-top: 36px; padding: 22px; text-align: left; border-radius: 28px; flex-direction: column; background: linear-gradient(165deg, color-mix(in srgb, var(--c, var(--faint)) 26%, transparent), transparent 70%), var(--fill); box-shadow: inset 0 0 0 .5px var(--line); transition: transform .35s var(--spring); }
-  .next small { font-size: 14px; color: var(--soft); }
-  .next b { margin: 4px 0 8px; font: 700 28px/1.15 var(--display); letter-spacing: -.03em; }
-  .next span { font-size: 16px; line-height: 1.45; color: var(--soft); }
-  .next em { margin-top: auto; padding-top: 20px; font-style: normal; font-size: 15px; font-weight: 600; }
-  .next i { display: block; height: 4px; margin-top: 10px; border-radius: 9px; background: var(--line); overflow: hidden; }
-  .next i::before { content: ""; display: block; height: 100%; border-radius: 9px; background: var(--c, var(--ink)); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; }
+  /* The end of a project is a small card for the next one. Scroll again there and the bar fills, then it opens. */
+  .next { order: 4; position: relative; overflow: hidden; width: 100%; margin-top: 28px; padding: 14px 18px 16px; text-align: left; border-radius: 22px; flex-direction: column; background: linear-gradient(165deg, color-mix(in srgb, var(--c, var(--faint)) 26%, transparent), transparent 70%), var(--fill); box-shadow: inset 0 0 0 .5px var(--line); transition: transform .35s var(--spring); }
+  .next small { font-size: 13px; color: var(--soft); }
+  .next b { margin-top: 2px; font: 700 20px/1.2 var(--display); letter-spacing: -.02em; }
+  .next em { margin-top: 10px; font-style: normal; font-size: 13px; color: var(--soft); }
+  .next i { display: block; height: 4px; margin-top: 8px; border-radius: 9px; background: var(--line); overflow: hidden; }
+  .next i::before { content: ""; display: block; height: 100%; border-radius: 9px; background: var(--c, var(--ink)); transform: scaleX(0); transform-origin: 0 50%; transition: transform .25s ease-out; }
+  .next.filling i::before { transform: none; transition: transform .9s linear; }
   body:not(.plain) .folds > .more { display: block; }
   body:not(.plain) .panel .next { display: flex; }
 
