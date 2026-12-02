@@ -1,6 +1,7 @@
 // Pose lab: a jointed figure on a 3D stage, drawn the way Flex and Count draws a body
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
+import { createPlay } from './play-pose.js?v=1';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -1090,7 +1091,9 @@ function makeStage() {
   const dbgYaw = +(new URLSearchParams(location.search).get('yaw') || 0); // ?yaw=1.57 looks from the side, for tuning
   const dbgPose = new URLSearchParams(location.search).get('pose'); // ?pose=mostMuscular holds one pose, for tuning
   let st = STATES.about, stId = 'about', tState = 0, tAll = 0, reps = 0, repDown = { L: true, R: true }, phoneOn = 0, intro = 0, lastName = '', bellK = 0, peakK = 0, curlK = 0;
+  let play = null; // pose buttons and look control, see play-pose.js
   function enter(id) {
+    if (play) play.release(); // a page change goes back to the normal pose cycle
     stId = STATES[id] ? id : 'about'; st = STATES[stId]; tState = 0; reps = 0; repDown = { L: true, R: true };
     hud.reps.querySelector('b').textContent = '0';
     cam.tYaw = st.cam[0]; cam.tPitch = st.cam[1]; cam.tDist = st.cam[2]; cam.drag = 0; cam.dragPitch = 0; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); // after full turns, come back the short way
@@ -1167,8 +1170,11 @@ function makeStage() {
     const phoneMode = isPhone();
 
     // pose
-    const p = dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : st.pose(t);
+    if (!play) play = createPlay({ THREE, POSE, J, camera, canvas, isPhone, D });
+    const held = play.held, p = held ? alive(held, t) : dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : st.pose(t);
+    play.unlook();
     applyPose(p, 1 - Math.exp(-dt * (reduceMotion ? 60 : 5.5)));
+    play.look(dt, reduceMotion);
     J.hips.position.y += (1.0 + (p.y || 0) - J.hips.position.y) * (1 - Math.exp(-dt * 5.5));
     J.hips.position.x += ((p.x || 0) - J.hips.position.x) * (1 - Math.exp(-dt * 5.5)); // weight shifts over the standing leg
     J.hips.position.z += ((p.z || 0) - J.hips.position.z) * (1 - Math.exp(-dt * 5.5)); // hips pushed back
@@ -1268,7 +1274,7 @@ function makeStage() {
     }
     hud.reps.classList.toggle('show', !!st.reps && intro > .6);
     hud.angle.classList.toggle('show', !!st.angle && intro > .6);
-    const name = st.name ? st.name(t) : '';
+    const name = play && play.held ? play.label : st.name ? st.name(t) : '';
     hud.pose.classList.toggle('show', !phoneMode && !st.reps && !!name && intro > .6);
     if (name !== lastName) { hud.pose.querySelector('span').textContent = name; lastName = name; }
 
