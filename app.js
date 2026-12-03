@@ -12,7 +12,7 @@ const SECTIONS = [
   { id: 'about', label: 'How I work', short: 'About', sub: 'start here' },
   { id: 'flex', label: 'Flex and Count', short: 'Flex & Count', sub: 'build 19', c: '#FF2A2F', video: 'media/flex.mp4' },
   { id: 'timelog', label: 'Time Log', short: 'Time Log', sub: 'v0.6.0', c: '#0A84FF', video: 'media/timelog.mp4' },
-  { id: 'pera', label: 'Pera', short: 'Pera', sub: 'v0.17.0', c: '#12A594', video: 'media/pera.mp4' },
+  { id: 'pera', label: 'Pera', short: 'Pera', sub: 'v0.17.1', c: '#12A594', video: 'media/pera.mp4' },
   { id: 'coaching', label: 'Coaching page', short: 'Coaching', sub: 'live', c: '#D93D1A', video: 'media/coaching.mp4' },
   { id: 'posing', label: 'Posing coach', short: 'Posing', sub: 'soon' },
   { id: 'ops', label: 'Supplement ops agent', short: 'Ops agent', sub: 'built', c: '#34C759' },
