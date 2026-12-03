@@ -145,13 +145,14 @@
     </p>
     <dl class="meta">
       <div><dt>Tech</dt><dd>HTML, CSS and vanilla JavaScript, Firebase Auth, Cloud Firestore with per-user rules, service worker, Google Apps Script for Gmail, iOS Shortcuts for texts, SwiftUI for the iPhone shell, Kotlin for the Android shell</dd></div>
-      <div><dt>Tested on</dt><dd>iPhone, iOS Simulator, Mac, Android emulator</dd></div>
-      <div><dt>Status</dt><dd>Web v0.17.1 · Android v0.1.0 · 78 automated checks · started November 29, 2026</dd></div>
+      <div><dt>Tested on</dt><dd>iPhone, iOS Simulator, Mac, Android phone, Android emulator</dd></div>
+      <div><dt>Status</dt><dd>Web v0.18.0 · Android v0.2.0 · 78 automated checks · started November 29, 2026</dd></div>
     </dl>
     <h3>Problem</h3>
     <p>My old budget app needed too many taps. Paying a loan meant opening the account, then filling in a form with nine fields. It didn't work offline, and its net worth left out some of my accounts.</p>
     <h3>What I built</h3>
     <p>Type "150 coffee gcash" and it is logged. "mari &gt; gcash 500" is a transfer, and "pay maya 2000 from mari" is a loan payment. The same popup has a form you can tap, and every entry can be undone. Pera keeps accounts, loans and installments, upcoming bills, budgets and a month-by-month summary. It handles foreign currencies, works offline, and runs in English or Filipino.</p>
+    <p>The Android app adds a home screen widget, a Quick Settings tile and icon shortcuts that open the Add form, plus Google sign-in through Android's own account picker. No widget shows a balance.</p>
     <p>It can also read bank alert emails through a small read-only script in your own Google account. Those land in a Review list first, so nothing is logged until you accept it. One-time codes are refused and never stored.</p>
     <h3>How I worked with AI</h3>
     <ul>
@@ -352,6 +353,6 @@
 <nav class="dock glass" aria-label="Sections"></nav>
 
 <noscript><style>.panel section{display:block!important}#stage,.hud,.zoom,.dock,.blobs{display:none}body{overflow:auto!important}</style></noscript>
-<script type="module" src="app.js?v=52"></script>
+<script type="module" src="app.js?v=53"></script>
 </body>
 </html>
