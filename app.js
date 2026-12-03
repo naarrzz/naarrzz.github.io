@@ -2,7 +2,7 @@
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
 import { createPlay } from './play-pose.js?v=4';
-import { makeWalk } from './play-walk.js?v=3';
+import { makeWalk } from './play-walk.js?v=4';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -12,6 +12,7 @@ const SECTIONS = [
   { id: 'about', label: 'How I work', short: 'About', sub: 'start here' },
   { id: 'flex', label: 'Flex and Count', short: 'Flex & Count', sub: 'build 19', c: '#FF2A2F', video: 'media/flex.mp4' },
   { id: 'timelog', label: 'Time Log', short: 'Time Log', sub: 'v0.6.0', c: '#0A84FF', video: 'media/timelog.mp4' },
+  { id: 'pera', label: 'Pera', short: 'Pera', sub: 'v0.17.0', c: '#12A594', video: 'media/pera.mp4' },
   { id: 'coaching', label: 'Coaching page', short: 'Coaching', sub: 'live', c: '#D93D1A', video: 'media/coaching.mp4' },
   { id: 'posing', label: 'Posing coach', short: 'Posing', sub: 'soon' },
   { id: 'ops', label: 'Supplement ops agent', short: 'Ops agent', sub: 'built', c: '#34C759' },
@@ -585,6 +586,7 @@ function makeStage() {
     flex: { cam: [-.85, .08, 4.6], hot: 'LR', reps: true, angle: 'R', bells: true,
       pose: t => { const p = alive('relaxed', t); p.peak = 1; p.shR = [-4, 0, -16]; p.shL = [-4, 0, 16]; p.elR = [-(6 + 136 * wave01(t, 3.2)), 0, 0]; p.elL = [-(6 + 136 * wave01(t + 1.6, 3.2)), 0, 0]; return p; } },
     timelog: { cam: [.45, .1, 4.7], ...seq([['watch', 'Checking the time', 4], ['onCall', 'On a call, walking', 3.6], ['typing', 'Back to work', 3.2]]) },
+    pera: { cam: [.35, .1, 4.7], ...seq([['typing', 'Typing an entry', 4.2], ['pointing', 'Checking the balances', 3.6], ['thinking', 'Planning the month', 3.6]]) },
     coaching: { cam: [0, .06, 4.7], ...seq([['frontDouble', 'Front double biceps', 4.2], ['sideChest', 'Side chest', 4], ['victory', 'Classic pose', 4]]) },
     posing: { cam: [.12, .06, 4.9], sway: .22, ...seq([['frontDouble', 'Front double biceps', 3.2], ['latSpread', 'Front lat spread', 3.2], ['sideChest', 'Side chest', 3.2], ['backDouble', 'Back double biceps', 3.2], ['backLat', 'Back lat spread', 3.2], ['absThigh', 'Abs and thigh', 3.2], ['mostMuscular', 'Most muscular', 3.2]]) },
     ops: { cam: [.4, .1, 4.8], ...seq([['thinking', 'Reading the numbers', 4.2], ['pointing', 'Flagging a low stock', 3.4]]) },
@@ -843,6 +845,44 @@ function makeStage() {
       w.tick(t => { const a = t * .2 + i / tiles.length * 6.2832; s.position.set(Math.cos(a) * 1.9, .7 + (i * .37) % 1.9 + Math.sin(t * .9 + i) * .06, Math.sin(a) * 1.5 - .6); s.userData.e.mul = Math.min(1, Math.max(0, (.2 - s.position.z) / .8)); });
     });
     drift(w, [['gap: 45 min unlogged', 1.3, 1.5, -2.4, { size: .08, tone: 'acc' }], ['Alongside: Scroll', -1.3, 3.1, -2.6, { size: .08 }]], 1.0);
+  });
+
+  // Pera: a small counting room. The dashboard on the wall, coins moving between accounts, and a vault.
+  mkWorld('pera', { floor: 0x7d6a55, floorRough: .45, floorTex: 'wood', floorRep: 14, acc: 0x2fd0b4 }, w => {
+    const gold = w.mat(0xe0b040, { rough: .28, metal: .85 }), steel = w.mat(0x8f98a3, { rough: .32, metal: .9 }), dark = w.mat(0x14181c, DARK);
+    w.B(11, 4, .2, 0, 2, -3.7, w.mat(0x2c5a50, { rough: .95, map: 'plaster', rep: 2 })); w.B(11, .14, .05, 0, .07, -3.58, w.mat(0xe4ddcf, { rough: .7 }));
+    for (const x of [-2.4, 0, 2.4]) w.B(1.3, .03, .16, x, 3.4, -1.6, w.mat(0xfff1d8, { glow: 1.3 }));
+    const rug = w.C(1.5, .012, 0, .006, -.2, w.mat(0x1f4a41, { rough: 1, map: 'velvet', rep: 3 }), { seg: 48 }); rug.castShadow = false;
+    // the dashboard: total on top, a tile per account, money in and out under them
+    const dash = w.group(-.85, 2.1, -3.52); w.B(2.5, 1.86, .06, 0, 0, 0, dark, dash); w.B(2.4, 1.76, .02, 0, 0, .03, w.mat(0x0b0d10, { rough: .35 }), dash);
+    w.B(2.2, .36, .02, 0, .62, .045, w.mat(0x23262b, { rough: .6 }), dash); w.label('Total net worth', -.62, .7, .08, { tone: 'raw', size: .06, sans: true, parent: dash, o: .7 }); w.label('\u20b151,354', -.66, .57, .08, { tone: 'raw', size: .12, sans: true, weight: 700, parent: dash, o: 1 });
+    const accs = [['Cash', 0x2c8a4b, -.75, .2], ['Wallet', 0x2f6fff, 0, .2], ['Savings', 0xc4283a, .75, .2], ['Bank', 0xe8650f, -.75, -.18], ['Loan', 0x676b7c, 0, -.18], ['Dollars', 0x6d4bd0, .75, -.18]];
+    const tiles = accs.map(([name, col, x, y]) => { const t = w.B(.7, .33, .03, x, y, .05, w.mat(col, { rough: .55, glow: .25 }), dash); w.label(name, x, y, .09, { tone: 'raw', size: .075, sans: true, weight: 700, parent: dash, o: 1 }); return t; });
+    for (let i = 0; i < 6; i++) { const a = .16 + rnd(i, 4) * .22, b = .08 + rnd(i, 7) * .16, x = -.92 + i * .365; w.B(.1, a, .02, x, -.8 + a / 2, .05, w.mat(0x30d158, { glow: .8 }), dash); w.B(.1, b, .02, x + .12, -.8 + b / 2, .05, w.mat(0xff5f57, { glow: .8 }), dash); }
+    // coins hop from one account to another, and the tile they land on gives a small push
+    const hops = [[0, 1], [2, 4], [3, 1], [5, 2]].map(([a, b], i) => ({ a: accs[a], b: accs[b], to: tiles[b], off: i / 4, c: w.C(.055, .018, accs[a][2], accs[a][3], .2, gold, { axis: 'z', parent: dash, seg: 24 }) }));
+    w.tick(t => { for (const s of tiles) s.position.z = .05; for (const h of hops) {
+      const u = (t * .16 + h.off) % 1, k = Math.min(1, u / .55), e = k * k * (3 - 2 * k);
+      h.c.visible = u < .55; h.c.position.set(h.a[2] + (h.b[2] - h.a[2]) * e, h.a[3] + (h.b[3] - h.a[3]) * e + Math.sin(e * Math.PI) * .16, .12 + Math.sin(e * Math.PI) * .3); h.c.rotation.z = e * 9;
+      if (u > .55 && u < .7) h.to.position.z = .05 + Math.sin((u - .55) / .15 * Math.PI) * .03;
+    } });
+    // the vault, a little open, with light coming out
+    const vault = w.group(2.25, 1.45, -3.56);
+    w.M(new THREE.TorusGeometry(1.0, .1, 12, 48), 0, 0, .02, steel, vault); w.C(.94, .03, 0, 0, .02, w.mat(0xffcf6b, { glow: .9 }), { axis: 'z', parent: vault, seg: 48 });
+    const door = w.group(.98, 0, .1, vault, .42); w.C(.93, .13, -.95, 0, .07, w.mat(0x6f7882, { rough: .35, metal: .85 }), { axis: 'z', parent: door, seg: 48 }); w.M(new THREE.TorusGeometry(.7, .022, 8, 48), -.95, 0, .14, steel, door);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832; w.C(.035, .03, -.95 + Math.cos(a) * .82, Math.sin(a) * .82, .145, steel, { axis: 'z', parent: door, seg: 10 }); }
+    const wheel = w.group(-.95, 0, .24, door); w.M(new THREE.TorusGeometry(.27, .026, 10, 36), 0, 0, 0, gold, wheel); w.C(.07, .14, 0, 0, -.04, steel, { axis: 'z', parent: wheel }); for (let i = 0; i < 3; i++) { const b = w.B(.54, .03, .03, 0, 0, 0, gold, wheel); b.rotation.z = i * Math.PI / 3; }
+    w.tick(t => { wheel.rotation.z = Math.sin(t * .35) * 1.6; });
+    // savings as a bar chart of coins, on a low shelf
+    const shelf = w.group(-2.45, 0, -2.2, w.g, .45); w.B(1.5, .34, .46, 0, .17, 0, w.mat(0x3f2d20, { rough: .6, map: 'wood', rep: 1 }), shelf); w.B(1.56, .04, .52, 0, .36, 0, w.mat(0xe4ddcf, { rough: .5 }), shelf);
+    [3, 5, 4, 8, 11].forEach((n, i) => { for (let k = 0; k < n; k++) w.C(.105, .03, -.56 + i * .28 + (rnd(i * 12 + k, 3) - .5) * .014, .396 + k * .034, (rnd(i * 12 + k, 6) - .5) * .014, gold, { parent: shelf, seg: 24 }); });
+    // a piggy bank on a round table, with a coin dropping in
+    const tb = w.group(1.75, 0, -1.75, w.g, -.5), pink = w.mat(0xf08fa6, { rough: .4 });
+    w.C(.4, .04, 0, .74, 0, w.mat(0xe4ddcf, { rough: .5 }), { parent: tb, seg: 32 }); w.C(.03, .72, 0, .37, 0, dark, { parent: tb }); w.C(.25, .03, 0, .015, 0, dark, { parent: tb, seg: 24 });
+    const pig = w.group(0, .76, 0, tb); const body = w.S(.2, 0, .22, 0, pink, pig); body.scale.set(.25, .19, .19); w.C(.07, .07, .26, .22, 0, pink, { axis: 'x', parent: pig }); for (const s of [-1, 1]) { w.S(.012, .3, .225, s * .025, 0x8d3f55, pig); w.S(.016, .2, .3, s * .085, 0x15161a, pig); const ear = w.M(new THREE.ConeGeometry(.045, .09, 10), .12, .41, s * .09, pink, pig); ear.rotation.x = s * .3; for (const x of [-.12, .12]) w.C(.035, .1, x, .05, s * .09, pink, { parent: pig, seg: 12 }); }
+    w.B(.1, .006, .02, 0, .411, 0, 0x5a2433, pig); w.M(new THREE.TorusGeometry(.035, .01, 8, 16), -.26, .24, 0, pink, pig);
+    const drop = w.C(.055, .014, 0, .8, 0, gold, { axis: 'z', parent: pig, seg: 24 }); w.tick(t => { const u = (t * .35) % 1; drop.position.y = .86 - u * u * .52; drop.visible = u < .96; });
+    drift(w, [['150 coffee gcash', 1.0, 2.3, -2.2, { size: .085, tone: 'acc' }], ['mari > gcash 500', 1.1, 2.9, -2.2, { size: .085 }], ['one-time code: refused', 2.4, 3.1, -2.9, { size: .08 }]], .5);
   });
 
   // 4. Coaching page: the photo studio from the hero clip, with the food that still fits the macros.
