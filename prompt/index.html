@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude usage meter: free prompt | Narz Alcaide</title>
+<meta name="description" content="Free prompt para makita mo kung ilang % ng Claude limit ang kinakain ng bawat chat mo. Para sa Claude Code, Pro or Max.">
+<link rel="canonical" href="https://narzangelo.com/prompt/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ilang % ng Claude limit ang kinakain ng bawat chat mo?">
+<meta property="og:description" content="Free prompt. I-paste mo sa Claude Code, siya na gagawa ng meter.">
+<meta property="og:url" content="https://narzangelo.com/prompt/">
+<meta property="og:image" content="https://narzangelo.com/media/og.jpg?v=2">
+<meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e9e9ee" media="(prefers-color-scheme: light)">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>try { var t = localStorage.getItem('narz-theme'); if (t) { document.documentElement.dataset.theme = t; document.querySelectorAll('meta[name=theme-color]').forEach(function (m) { m.content = t === 'dark' ? '#0b0b0d' : '#e9e9ee'; }); } } catch (e) {}</script>
+<style>
+:root {
+  --accent: #FF453A; --btn: #D92D20; --page: #0b0b0d; --ink: #fff; --soft: rgba(255,255,255,.7); --line: rgba(255,255,255,.14);
+  --card: #17171b; --glow: #8a1d2c;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme]) { --accent: #C81E14; --page: #e9e9ee; --ink: #000; --soft: rgba(0,0,0,.66); --line: rgba(0,0,0,.12); --card: #fafafc; --glow: #ffc4ba; color-scheme: light; } }
+:root[data-theme="light"] { --accent: #C81E14; --page: #e9e9ee; --ink: #000; --soft: rgba(0,0,0,.66); --line: rgba(0,0,0,.12); --card: #fafafc; --glow: #ffc4ba; color-scheme: light; }
+* { box-sizing: border-box; }
+html { overflow-x: clip; background: var(--page); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 17px/1.5 var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+a { color: inherit; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wrap { width: min(1120px, 100%); margin: auto; padding: 0 max(20px, env(safe-area-inset-left)); }
+header { padding: 22px 0; }
+.mark { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; font-size: 15px; text-decoration: none; }
+.mark img { width: 28px; height: 28px; }
+
+h1 { font-size: clamp(36px, 4.7vw, 60px); line-height: 1.04; letter-spacing: -.035em; margin: 0 0 20px; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--accent); }
+h2 { font-size: clamp(27px, 3vw, 38px); line-height: 1.1; letter-spacing: -.03em; margin: 0 0 12px; text-wrap: balance; }
+p { margin: 0 0 16px; }
+.soft { color: var(--soft); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 99px; background: var(--btn); color: #fff; font-weight: 650; text-decoration: none; transition: transform .2s, filter .2s; }
+.btn:hover { filter: brightness(1.1); }
+.btn:active { transform: scale(.97); }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); gap: 60px; align-items: center; padding: 50px 0 100px; }
+.hero > * { min-width: 0; }
+.hero .soft { font-size: 19px; max-width: 34ch; margin-bottom: 28px; }
+.need { font-size: 14px; margin: 16px 0 0; color: var(--soft); }
+
+/* The meter: always dark, like a terminal. */
+.demo { position: relative; }
+.demo::before { content: ""; position: absolute; inset: -16% -12%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: .5; z-index: -1; pointer-events: none; }
+.win { background: #111114; color: #f1f1f3; border: 1px solid rgba(255,255,255,.14); border-radius: 20px; padding: 22px; font: 14px/1.65 var(--mono); box-shadow: 0 40px 80px -40px rgba(0,0,0,.7); }
+.said { color: #a3a3ab; margin: 0 0 18px; }
+.meter { border: 1px solid #55555e; border-radius: 10px; padding: 12px 14px; min-height: 134px; }
+.meter p { margin: 0; }
+.meter .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.meter b { color: var(--heat); }
+.meter .tip { font-weight: 600; }
+.meter .dim { color: #a3a3ab; }
+.meter button { flex: none; border: 1px solid #55555e; border-radius: 7px; padding: 5px 10px; font-size: 12.5px; line-height: 1.4; position: relative; }
+.meter button::after { content: ""; position: absolute; inset: -9px; }
+.meter button:hover { background: #26262c; }
+.ask { border: 1px solid #36363d; border-radius: 10px; padding: 12px 14px; margin-top: 10px; color: #8f8f98; }
+.tabs { display: flex; gap: 8px; margin-top: 16px; }
+.tabs button { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); font-size: 14.5px; font-weight: 600; color: var(--soft); }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.cap { font-size: 14px; color: var(--soft); margin: 12px 0 0; }
+
+.get { padding: 0 0 100px; scroll-margin-top: 24px; }
+.get-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 20px; }
+.get-top p { margin: 0; }
+.get-top .btn { flex: none; min-width: 168px; }
+.paper { background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+#text { margin: 0; padding: 26px 28px; font: 14px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 330px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.open #text { max-height: none; -webkit-mask-image: none; mask-image: none; }
+#more { width: 100%; min-height: 50px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 600; }
+
+.how { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 60px; padding-bottom: 100px; }
+.how ol { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+.how li { counter-increment: s; display: grid; grid-template-columns: 48px 1fr; padding: 22px 0; border-top: 1px solid var(--line); }
+.how li:first-child { border-top: 0; padding-top: 4px; }
+.how li::before { content: counter(s); font-size: 27px; line-height: 1.15; font-weight: 700; color: var(--accent); }
+.how li b { display: block; font-size: 19px; margin-bottom: 4px; }
+.how li span { color: var(--soft); }
+
+.follow { border-top: 1px solid var(--line); padding: 80px 0 90px; text-align: center; }
+.follow p { color: var(--soft); max-width: 44ch; margin: 0 auto 26px; }
+footer { font-size: 13px; color: var(--soft); padding: 0 0 max(30px, env(safe-area-inset-bottom)); text-align: center; }
+
+@media (max-width: 860px) {
+  header { padding: 12px 0 4px; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 18px 0 72px; }
+  .hero .soft { font-size: 18px; }
+  .btn { width: 100%; }
+  .win { padding: 14px; font-size: 12.5px; border-radius: 18px; }
+  .meter { padding: 12px; min-height: 150px; }
+  .get, .how { padding-bottom: 72px; }
+  .get-top { flex-direction: column; align-items: stretch; gap: 18px; }
+  #text { padding: 20px 18px; font-size: 13px; }
+  .how { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .follow { padding: 60px 0 64px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a class="mark" href="../"><img src="../favicon.svg" alt="">Narz Alcaide</a></header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Alamin kung ilang <em>% ng Claude limit</em> ang kinakain ng bawat chat mo</h1>
+        <p class="soft">Free prompt. I-paste mo sa Claude Code, tapos siya na gagawa ng meter para sa'yo.</p>
+        <a class="btn" href="#prompt">Get the prompt</a>
+        <p class="need">Kailangan mo ng Claude Code at Pro or Max plan. Hindi siya gagana sa normal na Claude chat.</p>
+      </div>
+      <div class="demo">
+        <div class="win">
+          <p class="said" id="said"></p>
+          <div class="meter" id="meter">
+            <div class="row"><p><b id="status"></b> · <span class="dim" id="ctx"></span></p><button type="button" id="hide">Hide</button></div>
+            <p class="tip" id="tip"></p>
+            <div id="lines"><p class="dim" id="l1"></p><p class="dim" id="l2"></p></div>
+          </div>
+          <div class="ask" aria-hidden="true">&gt; Type your message</div>
+        </div>
+        <div class="tabs" role="group" aria-label="Sample chats">
+          <button type="button" data-k="0">Bago pa</button><button type="button" data-k="1">Mahaba na</button><button type="button" data-k="2">Iniwan mo</button>
+        </div>
+        <p class="cap">Sample lang 'to, pindutin mo. Sa totoong meter, estimate yung %, hindi exact.</p>
+      </div>
+    </section>
+
+    <section class="get" id="prompt">
+      <div class="get-top">
+        <div><h2>Yung prompt</h2><p class="soft">Naka-phone ka? Copy mo, tapos send mo sa sarili mo. Sa computer mo siya ipe-paste.</p></div>
+        <button class="btn" type="button" id="copy" aria-live="polite">Copy prompt</button>
+      </div>
+      <div class="paper" id="paper">
+<pre id="text">Make me a Claude Code mod called "usage-meter" that shows a small box above the prompt. Use your plugin-authoring skill. Display only: it must never call the model or use tokens. Don't touch any other mod I have.
+
+Show:
+1. Cache status: "WARM 42m left" (green, yellow at 10 minutes or less) or "COLD" (blue), plus context size, like "126k context". Before the first message, show "NEW" instead.
+2. One suggestion:
+   - NEW: "Fresh session, nothing cached yet"
+   - WARM, under 100k: "Keep going, still cheap"
+   - WARM, 100k to 150k: "Finish this task, then start a new session"
+   - WARM, over 150k: "Same task: /compact. New task: new session"
+   - COLD, under 100k: "Same task: continue. New task: new session"
+   - COLD, 100k or more: "Start a new session, the next message is expensive"
+3. Two lines:
+   this session: 5hr: ~1.4% · weekly: ~0.2%
+   last message: 5hr: ~0.5% · weekly: &lt;0.1%
+4. A Hide button at the top right that hides only those two lines, and a "Show usage" button to bring them back. Remember my choice.
+
+Estimating the percentages:
+- Claude Code only reports account-wide limits, so estimate each session's share. Have all sessions add their cost increases to one shared, versioned store. If another session wrote first, read again and retry.
+- Rate = percent the account moved / total cost of all sessions in that window. Session share = its cost in that window x rate.
+- The first reading of a window is the starting point. The cost that came with it counts for the session, but not for the rate.
+- Don't count what a session spent before the mod first saw it.
+- Count only the current 5-hour or weekly window. Start over on reset. A reset time that shifts by a few seconds is still the same window.
+- Ignore limit readings from idle sessions, they are stale. Use a reading only when that session just spent something, and never let the account's percentage go down inside a window.
+- A session can't exceed the account's percentage, and the last message can't exceed its session.
+- Show "computing..." until the 5-hour limit moves 2 points, or the weekly moves 1 point with at least $2 of estimated cost.
+- Refresh every 15 seconds, so the minutes count down and other sessions' spending shows up.
+
+Write tests for these rules, including parallel sessions, stale readings and resets. Validate and test it, and fix anything that fails. Then install it in ~/.claude/skills/usage-meter (ask me if you need permission), tell me to open a new session to see it, and tell me how to remove it.</pre>
+        <button type="button" id="more" aria-expanded="false" aria-controls="text">Show full prompt</button>
+      </div>
+    </section>
+
+    <section class="how">
+      <h2>Paano gamitin</h2>
+      <ol>
+        <li><div><b>Open mo yung Claude Code</b><span>Sa computer, desktop app or terminal. Start ka ng new session.</span></div></li>
+        <li><div><b>Paste mo yung prompt, tapos send</b><span>Siya na magsusulat at magte-test. Pag humingi ng permission para mag-install, basahin mo muna bago i-allow. Gagamit 'to ng usage mo, pero once lang.</span></div></li>
+        <li><div><b>Open ka ng new session</b><span>Nasa taas na ng chat box yung meter. Normal lang na "computing..." muna yung %, kailangan pa niya ng konting data.</span></div></li>
+      </ol>
+    </section>
+
+    <section class="follow">
+      <h2>Follow me for AI tips</h2>
+      <p>Shine-share ko yung mga ginagawa ko gamit ang AI, pati yung prompts na ginamit ko.</p>
+      <a class="btn" href="https://www.instagram.com/naarrzz/" target="_blank" rel="noopener">Follow @naarrzz on Instagram</a>
+    </section>
+  </main>
+  <footer>Gawa ni Narz. Not affiliated with Anthropic.</footer>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var S = [
+    ['#4ade80', 'WARM 58m left', '34k context', 'Keep going, still cheap', '~1.4%', '~0.2%', '~0.3%', '<0.1%', 'Kakasimula lang ng chat.'],
+    ['#facc15', 'WARM 9m left', '126k context', 'Finish this task, then start a new session', '~9.2%', '~1.3%', '~0.8%', '~0.1%', 'Isang oras na kayong magka-chat.'],
+    ['#60a5fa', 'COLD', '182k context', 'Start a new session, the next message is expensive', '~14.6%', '~2.1%', '~1.1%', '~0.2%', 'Bumalik ka after lunch.']
+  ];
+  var tabs = document.querySelectorAll('.tabs button');
+  function show(k) {
+    var s = S[k];
+    $('meter').style.setProperty('--heat', s[0]);
+    $('status').textContent = s[1]; $('ctx').textContent = s[2]; $('tip').textContent = s[3];
+    $('l1').textContent = 'this session: 5hr: ' + s[4] + ' · weekly:\u00a0' + s[5];
+    $('l2').textContent = 'last message: 5hr: ' + s[6] + ' · weekly:\u00a0' + s[7];
+    $('said').textContent = s[8];
+    tabs.forEach(function (b, i) { b.setAttribute('aria-pressed', i === k); });
+  }
+  tabs.forEach(function (b) { b.onclick = function () { show(+b.dataset.k); }; });
+  show(1);
+  $('hide').onclick = function () { var l = $('lines'); l.hidden = !l.hidden; this.textContent = l.hidden ? 'Show usage' : 'Hide'; };
+
+  function open(on) { $('paper').classList.toggle('open', on); $('more').textContent = on ? 'Show less' : 'Show full prompt'; $('more').setAttribute('aria-expanded', on); }
+  $('more').onclick = function () { open(!$('paper').classList.contains('open')); };
+
+  // Instagram's and Facebook's in-app browsers can refuse the clipboard API.
+  function oldCopy(text) {
+    var a = document.createElement('textarea');
+    a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(a); a.select(); a.setSelectionRange(0, text.length);
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    a.remove(); return ok;
+  }
+  var timer;
+  function say(t) { $('copy').textContent = t; clearTimeout(timer); timer = setTimeout(function () { $('copy').textContent = 'Copy prompt'; }, 2500); }
+  $('copy').onclick = async function () {
+    var text = $('text').textContent.trim(), ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { ok = oldCopy(text); }
+    if (ok) return say('Copied!');
+    open(true); getSelection().selectAllChildren($('text')); say('Long press, then Copy');
+  };
+})();
+</script>
+</body>
+</html>
