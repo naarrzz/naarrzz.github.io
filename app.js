@@ -19,7 +19,7 @@ const SECTIONS = [
   { id: 'hq', label: 'LifeOS HQ', short: 'HQ', sub: 'daily use', c: '#BF5AF2' },
   { id: 'tanod', label: 'TANOD', short: 'TANOD', sub: 'thesis', c: '#FF453A' },
   { id: 'experience', label: 'Experience and skills', short: 'Experience', sub: 'consultant, Dec' },
-  { id: 'ask', label: 'Ask me anything', short: 'Ask', sub: 'visitor check', c: '#30D158' },
+  { id: 'ask', label: 'Ask me anything', short: 'Ask', sub: 'type a question', c: '#30D158' },
   { id: 'contact', label: 'Contact', short: 'Contact', sub: 'say hi' },
 ];
 const byId = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
@@ -185,19 +185,22 @@ addEventListener('keydown', e => {
 });
 
 /* ---------------- Ask: the visitor check ----------------
-   Lists what any site can read from a browser. Everything is shown on this page only and nothing is stored.
-   It runs once, when the terminal comes into view. IP, city and provider need an outside lookup (geojs.io), and the page says so. */
+   The visitor types a question, and before any answer the terminal lists what any site can read from a browser.
+   The question is never sent anywhere. Everything is shown on this page only and nothing is stored.
+   It runs once, when a question is sent. IP, city and provider need an outside lookup (geojs.io). The page says there is one but doesn't name it. */
 {
   const box = $('#scan'), lesson = $('#lesson');
   lesson.hidden = true;
   box.className = 'term';
-  box.innerHTML = `<div class="term-log" role="log" aria-label="Visitor check"></div>
-    <p>This runs by itself when you open Ask. Your IP address, city and provider come from geojs.io, so that service sees your IP. I don't save any of it.</p>`;
+  box.innerHTML = `<form class="term-ask"><label for="ask-q">What do you want to ask?</label>
+      <div><span aria-hidden="true">&gt;</span><input id="ask-q" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="type your question"><button type="submit">Ask</button></div></form>
+    <div class="term-log" role="log" aria-label="Answer"></div>
+    <p>Your question stays on this page. It isn't saved or sent to anyone.</p>`;
+  const form = $('form', box), input = $('input', box), foot = $('p', box);
   const log = $('.term-log', box);
   const wait = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
   const line = (text, cls = '') => { const p = document.createElement('div'); p.className = cls; p.textContent = text; log.append(p); return p; };
   const row = (k, v) => { const p = line('', 'row'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = v; p.append(a, b); };
-  line('$ check --visitor', 'cmd');
 
   // Where the visit came from: the linking site, if the browser passes it on, or the app whose browser this is.
   function source() {
@@ -218,9 +221,14 @@ addEventListener('keydown', e => {
       return r.ok ? await r.json() : null;
     } catch (e) { return null; } finally { clearTimeout(t); }
   }
-  async function run() {
+  async function run(question) {
     const asked = lookup();
-    await wait(500);
+    line('> ' + question, 'cmd');
+    const think = line('thinking...', 'dim');
+    await wait(1600);
+    think.textContent = 'wait. before I answer, look at what I already know about you.';
+    think.className = 'warn';
+    await wait(1400);
     const [os, br] = device(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'hidden';
     const n = navigator.hardwareConcurrency;
     line('your browser told me:', 'dim');
@@ -231,7 +239,7 @@ addEventListener('keydown', e => {
       ['came from', source()],
     ]) { await wait(330); row(k, v); }
     await wait(450);
-    const note = line('your connection told geojs.io:', 'dim');
+    const note = line('your connection told me:', 'dim');
     const geo = await asked;
     if (geo && geo.ip) {
       for (const [k, v] of [
@@ -242,10 +250,19 @@ addEventListener('keydown', e => {
     } else note.textContent = 'ip lookup: no answer. your browser or network may have blocked it.';
     await wait(600);
     line('no permission pop-up. every site can ask for this.', 'warn');
-    line('done. nothing saved.', 'ok');
+    line('you only typed a question. nothing saved.', 'ok');
+    await wait(900);
+    line('as for your question: no AI here, just me. check the answers below or send it to me from Contact.', 'dim');
+    foot.textContent = "Your IP address, city and provider come from an outside lookup service, so that service saw your IP. Your question wasn't sent to it. I don't save any of it.";
     lesson.hidden = false;
   }
-  new IntersectionObserver((seen, io) => { if (seen.some(s => s.isIntersecting)) { io.disconnect(); run(); } }).observe(box);
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const question = input.value.trim();
+    if (!question || form.hidden) return;
+    input.blur(); form.hidden = true;
+    run(question);
+  });
 }
 
 /* ---------------- theme and quick view ---------------- */

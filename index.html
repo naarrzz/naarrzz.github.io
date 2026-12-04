@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#e9e9ee" media="(prefers-color-scheme: light)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <script>
   // Theme before first paint, so there's no flash.
   try { var t = localStorage.getItem('narz-theme'); if (t) { document.documentElement.dataset.theme = t; document.querySelectorAll('meta[name=theme-color]').forEach(function (m) { m.content = t === 'dark' ? '#0b0b0d' : '#e9e9ee'; }); } } catch (e) {}
@@ -310,9 +310,9 @@
   </section>
 
   <section id="ask" data-pose="Watching the feeds">
-    <p class="kicker">Ask · visitor check</p>
+    <p class="kicker">Ask</p>
     <h2>Ask me anything</h2>
-    <p class="tag">Before you do: see what your browser already tells every site you open.</p>
+    <p class="tag">About my work, my projects or building something for you.</p>
     <div id="scan"></div>
     <div class="lesson" id="lesson">
       <h3>What that means</h3>
@@ -325,7 +325,7 @@
         <li><b>Say no to location, camera and contacts</b> unless the site really needs them.</li>
       </ul>
     </div>
-    <h3>Now, your question</h3>
+    <h3>Common questions</h3>
     <div class="qa">
       <details name="ask"><summary>Are you available?</summary><p>I'm open to cloud, security and AI automation roles. Send me the role and the timing, and we can see if it fits.</p><button type="button" data-go="contact">Contact me</button></details>
       <details name="ask"><summary>What's your security experience?</summary><p>Seven months as an intern on a cloud engineering and cybersecurity team: fixing vulnerability findings on Linux and Windows servers, tracing why patches failed, and running software audits. For my thesis I built the software for TANOD, a gateway that protects IP cameras from attacks.</p><button type="button" data-go="experience">See my experience</button><button type="button" data-go="tanod">Open TANOD</button></details>
@@ -353,6 +353,6 @@
 <nav class="dock glass" aria-label="Sections"></nav>
 
 <noscript><style>.panel section{display:block!important}#stage,.hud,.zoom,.dock,.blobs{display:none}body{overflow:auto!important}</style></noscript>
-<script type="module" src="app.js?v=53"></script>
+<script type="module" src="app.js?v=54"></script>
 </body>
 </html>
