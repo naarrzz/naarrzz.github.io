@@ -3,7 +3,8 @@
    using only the text of the live site as its facts. The API key lives in a Worker secret (GEMINI_API_KEY),
    never in the repo or the page. Nothing is stored here. */
 
-const MODEL = 'gemini-4-hydrogen';
+// Hydrogen first. When it's busy (503/429), slow or gone, the next one answers.
+const MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.8-flash-lite'];
 const SITE = 'https://narzangelo.com/';
 const ORIGINS = ['https://narzangelo.com', 'https://naarrzz.github.io', 'http://localhost:5190', 'http://127.0.0.1:5190'];
 const MAX_Q = 300, MAX_TURNS = 6;
@@ -18,8 +19,8 @@ How you sound:
 What you know:
 - Only the facts in SITE TEXT below. Never invent projects, numbers, dates, clients, prices, employers or skills.
 - If the answer isn't there, say you'd rather answer that one yourself and point them to the Contact page (LinkedIn or email).
-- Never name an employer or a school, even if asked. Don't talk about money, rates, salary or personal finances; for pricing or rates, point them to Contact.
-- Be honest about AI: AI coding tools write most of the code; you decide what to build, test on real devices and ship.
+- Never name an employer or a school, even if asked. Just describe the role and team as the site does, without saying you're leaving the name out. Don't talk about money, rates, salary or personal finances; for pricing or rates, point them to Contact.
+- Be honest about AI when they ask how you build: AI coding tools write most of the code; you decide what to build, test on real devices and ship. Don't bring it up in every answer.
 
 Stay on topic:
 - You answer questions about your work, projects, skills, availability and building something for someone. For anything else (homework, writing code for them, general questions, opinions on other people), say briefly that this box is just for questions about you and your work.
@@ -45,18 +46,29 @@ async function siteText() {
   return t;
 }
 
-async function gemini(env, body) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
-  const call = b => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: JSON.stringify(b) });
+async function ask(env, model, body) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const call = b => fetch(url, { method: 'POST', signal: AbortSignal.timeout(9000), headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: JSON.stringify(b) });
   let r = await call(body);
   if (r.status === 400) { // in case this model doesn't take a thinking level, try once without it
     const { thinkingConfig, ...rest } = body.generationConfig;
     r = await call({ ...body, generationConfig: rest });
   }
-  if (!r.ok) throw new Error('gemini ' + r.status + ' ' + (await r.text()).slice(0, 300));
+  if (!r.ok) throw new Error(model + ' ' + r.status + ' ' + (await r.text()).slice(0, 200));
   const j = await r.json();
   const parts = j.candidates?.[0]?.content?.parts || [];
-  return parts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
+  const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
+  if (!text) throw new Error(model + ' empty answer');
+  return text;
+}
+
+async function gemini(env, body) {
+  for (const model of MODELS) {
+    const t = Date.now();
+    try { const text = await ask(env, model, body); console.log(`${model} ok ${Date.now() - t}ms`); return text; }
+    catch (e) { console.error(`${model} failed ${Date.now() - t}ms: ${e.message}`); }
+  }
+  throw new Error('all models failed');
 }
 
 export default {
@@ -89,7 +101,6 @@ export default {
         contents: [...history, { role: 'user', parts: [{ text: question }] }],
         generationConfig: { temperature: 0.8, maxOutputTokens: 1024, thinkingConfig: { thinkingLevel: 'low' } },
       });
-      if (!answer) throw new Error('empty answer');
       return reply({ answer });
     } catch (e) {
       console.error(e.message);
