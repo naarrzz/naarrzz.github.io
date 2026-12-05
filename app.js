@@ -527,6 +527,15 @@ function makeStage() {
     bells.push(g);
   }
 
+  // the same two dumbbells, lying on the floor where the figure put them down
+  const floorBells = [], floorBellG = new THREE.Group(); floorBellG.visible = false; scene.add(floorBellG);
+  for (let i = 0; i < 2; i++) {
+    const g = new THREE.Group();
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .26, 10), mIron); bar.rotation.z = Math.PI / 2; g.add(bar);
+    for (const x of [-.1, .1]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(.044, .044, .055, 18), mIron); h.rotation.z = Math.PI / 2; h.position.x = x; h.castShadow = true; g.add(h); }
+    g.position.y = .05; floorBellG.add(g); floorBells.push(g);
+  }
+
   /* --- floor --- */
   const floor = new THREE.Group(); scene.add(floor);
   const ringPts = (r, n = 96, y = 0) => { const pts = []; for (let i = 0; i <= n; i++) pts.push(new THREE.Vector3(Math.cos(i / n * 6.2832) * r, y, Math.sin(i / n * 6.2832) * r)); return pts; };
@@ -644,7 +653,15 @@ function makeStage() {
 
   // the gym's dumbbell rack, in room coordinates (see the flex world and ROOMS.flex in play-walk.js)
   const RACK = [-2.9, -2.2], RACK_REPS = 4, RACK_BEAT = 2.4;
-  let rackT = 0;
+  let rackT = 0, pickT = 0, actT = 0, act = null, carry = true, floorOn = false, floorAt = [0, 0], armed = false, lastId = '', wasAway = false;
+  const ACT_LEN = 1.5; // seconds to squat, take or leave the bells, and stand again
+  function squatPose(k, t) { // k: 0 standing, 1 all the way down, arms hanging to the floor
+    const p = alive('relaxed', t);
+    p.y = -.4 * k; p.hips = [10 * k, 0, 3]; p.spine = [22 * k, 0, -3]; p.chest = [14 * k, 0, 0]; p.head = [-20 * k, 0, 0];
+    p.hpL = [-80 * k, 0, 8 * k]; p.hpR = [-80 * k, 0, -8 * k]; p.knL = [130 * k, 0, 0]; p.knR = [130 * k, 0, 0]; p.anL = [-40 * k, 0, 0]; p.anR = [-40 * k, 0, 0];
+    p.shL = [-40 * k, 0, 8]; p.shR = [-40 * k, 0, -8]; p.elL = [-10 * k, 0, 0]; p.elR = [-10 * k, 0, 0];
+    return p;
+  }
   function rackPose(rt, t) {
     const p = alive('relaxed', t), lift = ease(Math.min(1, rt / .5)); // arms come up to the bells, then curl in turn
     const curl = (o) => { const u = rt - .5 - o; return u < 0 || u > RACK_REPS * RACK_BEAT ? 0 : wave01(u, RACK_BEAT); };
@@ -1373,14 +1390,41 @@ function makeStage() {
     // Order matters: the walk comes off first (what it saved still has the look in it), then the look, then the pose goes on.
     walk.before(dt, stId, STATES[stId].cam[0], cam.yaw, dragging);
     const rest = walk.rest; // walked off somewhere: the room's own scene waits until the figure is back
-    // gym: walk up to the dumbbell rack and the figure picks up the bells and curls a few reps; walking away puts them down
-    let atRack = false;
-    if (stId === 'flex' && rest && !play.held) {
+    // gym: bells live in the figure's hands (carry) or on the floor. Walk up to the rack and it takes them and curls a few reps;
+    // picking a pose makes it put them down first; walking up to the ones on the floor, it squats and picks them up again.
+    if (stId !== lastId) { lastId = stId; carry = true; floorOn = false; act = null; rackT = pickT = 0; }
+    { const away = walk.away; if (wasAway && !away) { carry = true; floorOn = false; act = null; } wasAway = away; } // back home: the room's own scene, bells in hand
+    const isGym = stId === 'flex';
+    let atRack = false, nearFloor = false;
+    if (isGym && rest && !play.held) {
       const ry = STATES.flex.cam[0], rc = Math.cos(ry), rs = Math.sin(ry), fx = fig.position.x, fz = fig.position.z;
       atRack = Math.hypot(fx * rc - fz * rs - RACK[0], fx * rs + fz * rc - RACK[1]) < 1.65;
+      const fd = Math.hypot(fx - floorAt[0], fz - floorAt[1]);
+      if (fd > 1.1) armed = true; // only after stepping away from them does walking back pick them up again
+      nearFloor = floorOn && !carry && armed && fd < .75;
     }
-    if (atRack && !walk.moving) rackT += dt; else if (!atRack) rackT = 0;
-    const held = play.held, p = held ? alive(held, t) : dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : atRack ? rackPose(rackT, t) : rest ? alive('relaxed', t) : st.pose(t);
+    if (atRack && !walk.moving) { rackT += dt; carry = true; } else if (!atRack) rackT = 0;
+    if (isGym && !act) {
+      if (play.held && carry) act = 'drop';
+      else if (nearFloor && !atRack && !walk.moving) { pickT += dt; if (pickT > .25) act = 'pick'; } else pickT = 0;
+      if (act) actT = 0;
+    }
+    let squat = 0;
+    if (act) {
+      actT += dt; const u = Math.min(1, actT / ACT_LEN); squat = Math.pow(Math.sin(Math.PI * u), .7);
+      if (u >= .5 && act !== 'done') {
+        if (act === 'drop') { // set them down in front of the feet
+          const f = fig.rotation.y, sx = Math.sin(f), cz = Math.cos(f);
+          floorAt = [fig.position.x + sx * .32, fig.position.z + cz * .32];
+          floorBells.forEach((g, n) => { const side = n ? -.17 : .17; g.position.set(floorAt[0] + cz * side, .05, floorAt[1] - sx * side); g.rotation.y = f; });
+          carry = false; floorOn = true; armed = false;
+        } else { carry = true; floorOn = false; }
+        act = 'done';
+      }
+      if (u >= 1) { act = null; pickT = 0; }
+    }
+    floorBellG.visible = floorOn && isGym;
+    const held = play.held, p = act ? squatPose(squat, t) : held ? alive(held, t) : dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : atRack ? rackPose(rackT, t) : rest ? alive('relaxed', t) : st.pose(t);
     play.unlook();
     applyPose(p, 1 - Math.exp(-dt * (reduceMotion ? 60 : 5.5)));
     play.look(dt, reduceMotion);
@@ -1415,7 +1459,7 @@ function makeStage() {
       tr.scale.set(.06, .11 - .02 * f, .07 - .008 * f); // shorter, and smaller than the biceps in a biceps pose
     }
     fig.scale.setScalar(.6 + .4 * (1 - Math.pow(1 - intro, 3)));
-    bellK += (((st.bells && !rest) || atRack ? 1 : 0) - bellK) * (1 - Math.exp(-dt * 6));
+    bellK += ((st.bells && carry ? 1 : 0) - bellK) * (1 - Math.exp(-dt * 6));
     for (const b of bells) { b.scale.setScalar(Math.max(.001, bellK)); b.visible = bellK > .02; }
 
     // counted arm(s) in red
