@@ -1,8 +1,8 @@
 // Pose lab: a jointed figure on a 3D stage, drawn the way Flex and Count draws a body
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
-import { createPlay } from './play-pose.js?v=5';
-import { makeWalk } from './play-walk.js?v=5';
+import { createPlay } from './play-pose.js?v=6';
+import { makeWalk } from './play-walk.js?v=6';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -233,7 +233,7 @@ addEventListener('keydown', e => {
     } catch (e) { return null; } finally { clearTimeout(t); }
   }
   async function answer(question) {
-    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000);
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 40000);
     try {
       const r = await fetch(ASK_URL, { method: 'POST', signal: stop.signal, credentials: 'omit', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question, history: history.slice(-6) }) });
       const j = await r.json().catch(() => ({}));

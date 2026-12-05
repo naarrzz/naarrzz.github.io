@@ -12,7 +12,7 @@ const SPEED = 1.25;       // metres a second
 const BODY = .36;         // the figure's radius, for bumping into things
 const IDLE_HOME = 12;     // seconds of standing still before it walks back to its spot
 const IDLE_POSED = 30;    // the same, when the visitor picked a pose there
-const BEAT = 1.7;         // seconds a pose picked mid-walk is held before a still-held key or joystick walks on
+const BEAT = .8;          // seconds a pose picked mid-walk plays (just long enough to hit it) before a still-held key or joystick walks on
 const DUTY = .62;         // part of each step cycle a foot spends on the floor
 const THIGH = .45, SHIN = .44, ANKLE = .06; // the rig's leg, from app.js
 

@@ -23,7 +23,7 @@ body.play-open .zoom { transform: translateX(calc(-50% + 140px)); } /* makes roo
 .play.open .play-menu { display: block; }
 .play-menu h3 { margin: 0 0 8px; font: 500 11px var(--mono, monospace); letter-spacing: .04em; text-transform: uppercase; color: var(--faint, #888); }
 .play-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 122px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(128,128,128,.5) transparent; } /* low, so the figure stays in view; the last row is cut to show there is more */
-.play-grid button { border: 0; border-radius: 99px; padding: 8px 12px; font: 600 12.5px/1.1 var(--font, system-ui); color: var(--ink, inherit); background: rgba(128,128,128,.16); cursor: pointer; }
+.play-grid button { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; border: 0; border-radius: 99px; padding: 8px 12px; font: 600 12.5px/1.1 var(--font, system-ui); color: var(--ink, inherit); background: rgba(128,128,128,.16); cursor: pointer; }
 .play-grid button:hover { background: rgba(128,128,128,.28); }
 .play-grid button[aria-pressed="true"] { background: var(--ink, #111); color: var(--page, #fff); }
 .play-note { margin: 10px 2px 0; font: 500 11.5px/1.35 var(--font, system-ui); color: var(--soft, #777); }
@@ -58,7 +58,18 @@ export function createPlay({ THREE, POSE, J, camera, canvas, isPhone, D, onPick 
   for (const [key, label] of NAMES) {
     if (!POSE[key]) continue;
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => pick(key)); grid.append(b); buttons.set(key, b);
+    // A finger already on the joystick turns a second tap into a multi-touch, and iOS sends no click for it,
+    // so touch picks on the finger lifting off the button; the click that may follow is skipped.
+    let down = null, tapped = 0;
+    b.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'mouse') down = { id: ev.pointerId, x: ev.clientX, y: ev.clientY }; });
+    b.addEventListener('pointerup', ev => {
+      if (!down || ev.pointerId !== down.id) return;
+      const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 12; down = null; // a scroll, not a tap
+      if (!moved) { tapped = performance.now(); pick(key); }
+    });
+    b.addEventListener('pointercancel', () => { down = null; });
+    b.addEventListener('click', () => { if (performance.now() - tapped > 600) pick(key); });
+    grid.append(b); buttons.set(key, b);
   }
   root.querySelector('.normal button').addEventListener('click', () => { release(); window.dispatchEvent(new CustomEvent('figure:normal')); if (st.open) btn.click(); }); // play-walk.js sends the figure home; the menu closes too
 
