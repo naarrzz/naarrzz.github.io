@@ -198,7 +198,7 @@ addEventListener('keydown', e => {
   box.innerHTML = `<form class="term-ask"><label for="ask-q">What do you want to ask?</label>
       <div><span aria-hidden="true">&gt;</span><input id="ask-q" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="type your question"><button type="submit">Ask</button></div></form>
     <div class="term-log" role="log" aria-label="Answer"></div>
-    <p>An AI (Google Gemini) writes the answers from what's on this site. I don't save your questions.</p>`;
+    <p>An AI answers from what's on this site. I don't save your questions.</p>`;
   const form = $('form', box), input = $('input', box), foot = $('p', box), label = $('label', box);
   const ASK_URL = 'https://ask.narzangelo.com/';
   const history = [];
@@ -286,7 +286,7 @@ addEventListener('keydown', e => {
     line('you only typed a question. nothing saved.', 'ok');
     await wait(900);
     line('now, your question:', 'dim');
-    foot.textContent = "An AI (Google Gemini) writes the answers from what's on this site. Your IP address, city and provider come from a separate lookup service, which never sees your question. I don't save any of it.";
+    foot.textContent = "An AI answers from what's on this site. Your IP address, city and provider come from a separate lookup service, which never sees your question. I don't save any of it.";
     lesson.hidden = false;
     await reply(question, pending);
   }
