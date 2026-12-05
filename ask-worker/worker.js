@@ -4,7 +4,7 @@
    never in the repo or the page. Nothing is stored here. */
 
 // Hydrogen first. When it's busy (503/429), slow or gone, the next one answers.
-const MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.8-flash-lite'];
+const MODELS = [['gemini-4-hydrogen', 22000], ['gemini-flash-latest', 12000], ['gemini-flash-lite-latest', 8000]]; // [model, ms to wait]
 const SITE = 'https://narzangelo.com/';
 const ORIGINS = ['https://narzangelo.com', 'https://naarrzz.github.io', 'http://localhost:5190', 'http://127.0.0.1:5190'];
 const MAX_Q = 300, MAX_TURNS = 6;
@@ -46,9 +46,9 @@ async function siteText() {
   return t;
 }
 
-async function ask(env, model, body) {
+async function ask(env, model, ms, body) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  const call = b => fetch(url, { method: 'POST', signal: AbortSignal.timeout(9000), headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: JSON.stringify(b) });
+  const call = b => fetch(url, { method: 'POST', signal: AbortSignal.timeout(ms), headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: JSON.stringify(b) });
   let r = await call(body);
   if (r.status === 400) { // in case this model doesn't take a thinking level, try once without it
     const { thinkingConfig, ...rest } = body.generationConfig;
@@ -62,11 +62,11 @@ async function ask(env, model, body) {
   return text;
 }
 
-async function gemini(env, body) {
-  for (const model of MODELS) {
+async function gemini(env, body, why) {
+  for (const [model, ms] of MODELS) {
     const t = Date.now();
-    try { const text = await ask(env, model, body); console.log(`${model} ok ${Date.now() - t}ms`); return text; }
-    catch (e) { console.error(`${model} failed ${Date.now() - t}ms: ${e.message}`); }
+    try { const text = await ask(env, model, ms, body); console.log(`${model} ok ${Date.now() - t}ms`); return text; }
+    catch (e) { console.error(`${model} failed ${Date.now() - t}ms: ${e.message}`); why.push(`${model}: ${String(e.message).replace(model, '').trim().slice(0, 60)} (${Date.now() - t}ms)`); }
   }
   throw new Error('all models failed');
 }
@@ -94,17 +94,18 @@ export default {
       .filter(m => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string')
       .map(m => ({ role: m.role, parts: [{ text: m.text.slice(0, 800) }] }));
 
+    const why = [];
     try {
       const facts = await siteText();
       const answer = await gemini(env, {
         system_instruction: { parts: [{ text: `${RULES}\n\nSITE TEXT (your only facts):\n${facts}` }] },
         contents: [...history, { role: 'user', parts: [{ text: question }] }],
         generationConfig: { temperature: 0.8, maxOutputTokens: 1024, thinkingConfig: { thinkingLevel: 'low' } },
-      });
+      }, why);
       return reply({ answer });
     } catch (e) {
       console.error(e.message);
-      return reply({ error: 'unavailable' }, 502);
+      return reply({ error: 'unavailable', why }, 502);
     }
   },
 };
