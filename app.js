@@ -165,7 +165,12 @@ function go(id, { push = true, scroll = true, replace = false } = {}) {
   stage.enter(id === 'ask' ? 'tanod' : id); // Ask borrows the security room
 }
 // Low-end device: few cores or little memory (the same numbers the Ask check shows), Save-Data on, or ?lite in the address.
-const LITE = (() => { const n = navigator.hardwareConcurrency || 8, m = navigator.deviceMemory || 8; return n <= 4 || m <= 3 || !!(navigator.connection && navigator.connection.saveData) || /[?&]lite\b/.test(location.search); })();
+// Not by cores on Apple devices: Safari reports 4 even on a smooth iPhone 11, so there the frame-rate watch decides.
+const LITE = (() => {
+  const n = navigator.hardwareConcurrency || 8, m = navigator.deviceMemory || 8;
+  const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+  return (!apple && n <= 4) || m <= 3 || !!(navigator.connection && navigator.connection.saveData) || /[?&]lite\b/.test(location.search);
+})();
 const isPhone = () => innerWidth <= 980; // the same width as the phone block in style.css and play-pose.js
 
 document.addEventListener('click', e => {
@@ -367,7 +372,7 @@ function makeStage() {
   // Graphics level: 0 full, then each step down is cheaper (see gfx() below). Low-end phones start lower, and any device
   // that can't hold the frame rate steps down by itself. The level is kept for the visit, so the next page starts there.
   let gfxLevel = LITE ? 1 : 0; try { gfxLevel = Math.max(gfxLevel, Math.min(5, +sessionStorage.getItem('narz-gfx') || 0)); } catch (e) {}
-  const perf = { t: 0, n: 0, wait: 3 };
+  const perf = { t: 0, n: 0, wait: 3, slow: 0 };
   const ratioFor = l => Math.min(devicePixelRatio, [2, 1.5, 1.25, 1, 1, .8][l]);
   renderer.setPixelRatio(ratioFor(gfxLevel));
   const scene = new THREE.Scene();
@@ -1225,7 +1230,7 @@ function makeStage() {
     if (isPhone()) cam.zoom = 1; // no zoom buttons there to undo a pinch
     showVideo(id);
     trailInit = false;
-    perf.wait = 2.5; perf.t = perf.n = 0; // the new room compiles its shaders first
+    perf.wait = 2.5; perf.t = perf.n = perf.slow = 0; // the new room compiles its shaders first
   }
 
   function theme() {
@@ -1335,7 +1340,10 @@ function makeStage() {
     perf.t += raw; perf.n++;
     if (perf.t < 2) return;
     const fps = perf.n / perf.t; perf.t = perf.n = 0;
-    if (fps < 42 && gfxLevel < 4 || fps < 27 && gfxLevel < 5) { gfx(gfxLevel + 1); perf.wait = 1; } // a phone held at 30 fps (Low Power Mode) stops at 4
+    // Two slow windows in a row (4 s), so a loading hitch or one busy moment doesn't count. A phone held at 30 fps (Low Power Mode) stops at 4.
+    const slow = fps < 42 && gfxLevel < 4 || fps < 27 && gfxLevel < 5;
+    perf.slow = slow ? perf.slow + 1 : 0;
+    if (perf.slow >= 2) { gfx(gfxLevel + 1); perf.slow = 0; perf.wait = 1; }
   }
 
   function frame() {
