@@ -71,6 +71,7 @@
       <li><b>Decide.</b> I set what the product does and what it refuses to do. "12 reps" means 12 per side. Nothing leaves the device. No fake scarcity on a sales page.</li>
       <li><b>Test on real devices.</b> iPhone 11 first, then the iOS Simulator and an Android emulator. When something breaks I record my screen, and that recording drives the next round.</li>
       <li><b>Ship.</b> Real commit history, versioned releases, live on the web. If it isn't live, it isn't done.</li>
+      <li><b>Secure it.</b> Every push runs a security scan: Semgrep for code bugs, Gitleaks for leaked keys. Every Monday OWASP ZAP scans the live sites. Data is locked per user by database rules, not by hiding the code.</li>
     </ol>
     <h3>Background</h3>
     <p>Seven months as a technical solutions consultant intern on a cloud engineering and cybersecurity team. BS Electronics Engineering and a licensed Electronics Technician. Also a natural bodybuilding competitor and online coach, which is where most of these app ideas come from.</p>
@@ -303,6 +304,7 @@
     <dl class="meta">
       <div><dt>In numbers</dt><dd>232 logged activities · 61 tickets, 59 closed</dd></div>
       <div><dt>Security and cloud</dt><dd>Vulnerability management, Linux (RHEL), Windows Server, Azure, patching, change tickets, audits</dd></div>
+      <div><dt>AppSec</dt><dd>Secure SDLC on my own apps: Semgrep and Bandit (SAST), Gitleaks (secrets), OWASP ZAP (DAST) in GitHub Actions, Firebase security rules, subresource integrity, CSRF protection</dd></div>
       <div><dt>Build</dt><dd>JavaScript, HTML and CSS, Firebase, Kotlin WebView shells, C# and .NET, SQL, PowerShell, Bash, Git and GitHub Pages</dd></div>
       <div><dt>Licenses</dt><dd>Electronics Technician (ECT), 2026 · Microsoft SC-900 in progress</dd></div>
       <div><dt>Education</dt><dd>BS Electronics Engineering</dd></div>
@@ -328,7 +330,7 @@
     <h3>Common questions</h3>
     <div class="qa">
       <details name="ask"><summary>Are you available?</summary><p>I'm open to cloud, security and AI automation roles. Send me the role and the timing, and we can see if it fits.</p><button type="button" data-go="contact">Contact me</button></details>
-      <details name="ask"><summary>What's your security experience?</summary><p>Seven months as an intern on a cloud engineering and cybersecurity team: fixing vulnerability findings on Linux and Windows servers, tracing why patches failed, and running software audits. For my thesis I built the software for TANOD, a gateway that protects IP cameras from attacks.</p><button type="button" data-go="experience">See my experience</button><button type="button" data-go="tanod">Open TANOD</button></details>
+      <details name="ask"><summary>What's your security experience?</summary><p>Seven months as an intern on a cloud engineering and cybersecurity team: fixing vulnerability findings on Linux and Windows servers, tracing why patches failed, and running software audits. For my thesis I built the software for TANOD, a gateway that protects IP cameras from attacks. Every app on this page goes through security scans on each push and a weekly OWASP ZAP scan of the live site.</p><button type="button" data-go="experience">See my experience</button><button type="button" data-go="tanod">Open TANOD</button></details>
       <details name="ask"><summary>What have you built with AI agents?</summary><p>A supplement ops agent, where three Gemini agents explain bad data, suggest reorders and draft the weekly report. The math stays in code, and a person approves every reorder. It runs on demo data.</p><button type="button" data-go="ops">Open the ops agent</button><button type="button" data-go="hq">Open LifeOS HQ</button></details>
       <details name="ask"><summary>Do you write the code yourself?</summary><p>AI coding tools write most of it. I decide what the product does and what it refuses to do, test it on real devices, and ship it.</p><button type="button" data-go="about">How I work</button></details>
       <details name="ask"><summary>Can you build something for my business?</summary><p>Yes. I build pages and small apps for coaches and small businesses. The coaching page here is a working example, with a tap-to-answer apply quiz.</p><button type="button" data-go="coaching">See the coaching page</button><button type="button" data-go="contact">Contact me</button></details>
