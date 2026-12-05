@@ -211,6 +211,17 @@ addEventListener('keydown', e => {
   const log = $('.term-log', box);
   const wait = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
   const line = (text, cls = '') => { const p = document.createElement('div'); p.className = cls; p.textContent = text; log.append(p); return p; };
+  // The waiting line: a terminal spinner plus a status that changes the longer the answer takes.
+  function thinking() {
+    const p = line('', 'dim think'), spin = document.createElement('span'), text = document.createElement('span');
+    spin.setAttribute('aria-hidden', 'true'); p.append(spin, text);
+    const frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'; let f = 0;
+    spin.textContent = reduceMotion ? '…' : frames[0];
+    const steps = [[0, 'thinking'], [4000, 'reading my projects'], [12000, 'still thinking, almost there'], [25000, 'taking longer than usual, hang on']];
+    const timers = steps.map(([ms, t]) => setTimeout(() => { text.textContent = t; }, ms));
+    const spinner = reduceMotion ? 0 : setInterval(() => { spin.textContent = frames[f = (f + 1) % frames.length]; }, 90);
+    return () => { timers.forEach(clearTimeout); clearInterval(spinner); p.remove(); };
+  }
   const row = (k, v) => { const p = line('', 'row'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = v; p.append(a, b); };
 
   // Where the visit came from: the linking site, if the browser passes it on, or the app whose browser this is.
@@ -233,7 +244,7 @@ addEventListener('keydown', e => {
     } catch (e) { return null; } finally { clearTimeout(t); }
   }
   async function answer(question) {
-    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 40000);
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 50000); // the Worker tries three models, up to 42 s in all
     try {
       const r = await fetch(ASK_URL, { method: 'POST', signal: stop.signal, credentials: 'omit', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question, history: history.slice(-6) }) });
       const j = await r.json().catch(() => ({}));
@@ -241,12 +252,14 @@ addEventListener('keydown', e => {
     } catch (e) { return null; } finally { clearTimeout(t); }
   }
   async function reply(question, pending) {
-    const a = await pending;
+    const done = thinking(), a = await pending;
+    done();
     if (a && a !== 'slow') {
       line(a, 'ai');
       history.push({ role: 'user', text: question }, { role: 'model', text: a });
     } else line(a === 'slow' ? 'too many questions in a minute. give it a moment and try again.' : "I can't answer right now. check the common questions below or message me from Contact.", 'dim');
     label.textContent = 'Ask something else';
+    log.after(form); // follow-ups type below the answer, not above the log
     input.value = '';
     form.hidden = false;
   }
@@ -254,10 +267,7 @@ addEventListener('keydown', e => {
     const pending = answer(question);
     if (checked) {
       line('> ' + question, 'cmd');
-      const think = line('thinking...', 'dim');
-      const a = await pending;
-      think.remove();
-      return reply(question, a);
+      return reply(question, pending);
     }
     checked = true;
     const asked = lookup();
