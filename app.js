@@ -186,8 +186,9 @@ addEventListener('keydown', e => {
 
 /* ---------------- Ask: the visitor check ----------------
    The visitor types a question, and before any answer the terminal lists what any site can read from a browser.
-   The question is never sent anywhere. Everything is shown on this page only and nothing is stored.
-   It runs once, when a question is sent. IP, city and provider need an outside lookup (geojs.io). The page says there is one but doesn't name it. */
+   The check runs once, on the first question. IP, city and provider need an outside lookup (geojs.io). The page says there is one but doesn't name it.
+   Then the question goes to the Ask Worker (ask-worker/ in this repo, Gemini 4 Hydrogen) and the answer shows here. Nothing is stored.
+   If the Worker can't answer, the visitor is pointed to the prewritten answers and Contact. */
 {
   const box = $('#scan'), lesson = $('#lesson');
   lesson.hidden = true;
@@ -195,8 +196,11 @@ addEventListener('keydown', e => {
   box.innerHTML = `<form class="term-ask"><label for="ask-q">What do you want to ask?</label>
       <div><span aria-hidden="true">&gt;</span><input id="ask-q" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="type your question"><button type="submit">Ask</button></div></form>
     <div class="term-log" role="log" aria-label="Answer"></div>
-    <p>Your question stays on this page. It isn't saved or sent to anyone.</p>`;
-  const form = $('form', box), input = $('input', box), foot = $('p', box);
+    <p>An AI (Google Gemini) writes the answers from what's on this site. I don't save your questions.</p>`;
+  const form = $('form', box), input = $('input', box), foot = $('p', box), label = $('label', box);
+  const ASK_URL = 'https://ask.narzangelo.com/';
+  const history = [];
+  let checked = false;
   const log = $('.term-log', box);
   const wait = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
   const line = (text, cls = '') => { const p = document.createElement('div'); p.className = cls; p.textContent = text; log.append(p); return p; };
@@ -221,7 +225,34 @@ addEventListener('keydown', e => {
       return r.ok ? await r.json() : null;
     } catch (e) { return null; } finally { clearTimeout(t); }
   }
+  async function answer(question) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000);
+    try {
+      const r = await fetch(ASK_URL, { method: 'POST', signal: stop.signal, credentials: 'omit', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question, history: history.slice(-6) }) });
+      const j = await r.json().catch(() => ({}));
+      return r.ok && j.answer ? j.answer : r.status === 429 ? 'slow' : null;
+    } catch (e) { return null; } finally { clearTimeout(t); }
+  }
+  async function reply(question, pending) {
+    const a = await pending;
+    if (a && a !== 'slow') {
+      line(a, 'ai');
+      history.push({ role: 'user', text: question }, { role: 'model', text: a });
+    } else line(a === 'slow' ? 'too many questions in a minute. give it a moment and try again.' : "I can't answer right now. check the common questions below or message me from Contact.", 'dim');
+    label.textContent = 'Ask something else';
+    input.value = '';
+    form.hidden = false;
+  }
   async function run(question) {
+    const pending = answer(question);
+    if (checked) {
+      line('> ' + question, 'cmd');
+      const think = line('thinking...', 'dim');
+      const a = await pending;
+      think.remove();
+      return reply(question, a);
+    }
+    checked = true;
     const asked = lookup();
     line('> ' + question, 'cmd');
     const think = line('thinking...', 'dim');
@@ -252,9 +283,10 @@ addEventListener('keydown', e => {
     line('no permission pop-up. every site can ask for this.', 'warn');
     line('you only typed a question. nothing saved.', 'ok');
     await wait(900);
-    line('as for your question: no AI here, just me. check the answers below or send it to me from Contact.', 'dim');
-    foot.textContent = "Your IP address, city and provider come from an outside lookup service, so that service saw your IP. Your question wasn't sent to it. I don't save any of it.";
+    line('now, your question:', 'dim');
+    foot.textContent = "An AI (Google Gemini) writes the answers from what's on this site. Your IP address, city and provider come from a separate lookup service, which never sees your question. I don't save any of it.";
     lesson.hidden = false;
+    await reply(question, pending);
   }
   form.addEventListener('submit', e => {
     e.preventDefault();

@@ -171,6 +171,7 @@ body.plain .zoom { display: none; }
 .term-ask button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: #5fe08f; color: #07110c; font-size: 14px; font-weight: 600; cursor: pointer; }
 .term-log { font: 400 13px/1.7 var(--mono); overflow-wrap: anywhere; }
 .term-log .cmd, .term-log .ok { color: #5fe08f; }
+.term-log .ai { margin-top: 10px; color: #fff; font: 400 14px/1.6 var(--font); white-space: pre-wrap; }
 .term-log .dim { color: #93ab9c; }
 .term-log .dim:not(:nth-child(2)) { margin-top: 10px; }
 .term-log .warn { color: #ffc46b; margin-top: 10px; }
