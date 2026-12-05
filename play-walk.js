@@ -2,7 +2,8 @@
 // app.js calls before() ahead of the pose and after() behind it, every frame. The walk is laid over
 // whatever pose is playing, so it blends in and out of any of them.
 //   window 'figure:move'  is sent when the visitor starts walking.
-//   window 'figure:pose'  stops the walk and lets the picked pose play where the figure stands.
+//   window 'figure:pose'  stops the walk and lets the picked pose play where the figure stands. If a key or the joystick
+//                         is still held, the figure holds the pose for BEAT seconds, then walks on.
 //   window 'figure:normal' walks the figure back to its spot.
 import * as THREE from './vendor/three.module.min.js';
 
@@ -11,6 +12,7 @@ const SPEED = 1.25;       // metres a second
 const BODY = .36;         // the figure's radius, for bumping into things
 const IDLE_HOME = 12;     // seconds of standing still before it walks back to its spot
 const IDLE_POSED = 30;    // the same, when the visitor picked a pose there
+const BEAT = 1.7;         // seconds a pose picked mid-walk is held before a still-held key or joystick walks on
 const DUTY = .62;         // part of each step cycle a foot spends on the floor
 const THIGH = .45, SHIN = .44, ANKLE = .06; // the rig's leg, from app.js
 
@@ -162,6 +164,7 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
     if (e.ctrlKey || e.metaKey || e.altKey) { letGo(); return; }
     if (document.body.classList.contains('plain') || document.querySelector('.menu.open, dialog[open], [aria-modal="true"]:not([hidden])')) { letGo(); return; }
     const el = document.activeElement, arrow = e.code.startsWith('Arrow');
+    if (held.has(e.code)) { if (arrow) { e.preventDefault(); e.stopImmediatePropagation(); } return; } // still walking with it (e.g. a pose was clicked mid-walk)
     if (el && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
     if (arrow && (isPhone() || !mine || (el && el.closest('summary, .panel')))) return;
     if (arrow) { e.preventDefault(); e.stopImmediatePropagation(); } // ahead of the page switch in app.js
@@ -174,7 +177,7 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
 
   /* --- state --- */
   // home: on its spot, nothing to do. free: the visitor walked it somewhere. back: walking home. leave: the page changed.
-  let mode = 'home', picked = false, idle = 0;
+  let mode = 'home', picked = false, idle = 0, beat = 0;
   let x = 0, z = 0, face = 0, v = 0, phase = 0, w = 0, pace = 0, roomYaw = 0;
   const at = new THREE.Vector3(); // what the camera follows
   const feet = { L: { s: 1, ax: 0, az: 0, lz: 0, up: true }, R: { s: -1, ax: 0, az: 0, lz: 0, up: true } };
@@ -183,7 +186,7 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
   const pose = Object.fromEntries(JOINTS.map(n => [n, new THREE.Quaternion()])), hips = new THREE.Vector3();
   let laid = false;
 
-  addEventListener('figure:pose', () => { letGo(); idle = 0; if (mode === 'home' || mode === 'leave') return; mode = 'free'; picked = true; });
+  addEventListener('figure:pose', () => { idle = 0; beat = BEAT; if (mode === 'home' || mode === 'leave') return; mode = 'free'; picked = true; }); // keys and joystick stay held
 
   addEventListener('figure:normal', () => { letGo(); picked = false; idle = 0; if (mode === 'free') mode = 'back'; });
 
@@ -193,6 +196,7 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
     for (const k of held) { kx += KEYS[k][0]; ky += KEYS[k][1]; }
     kx = Math.sign(kx); ky = Math.sign(ky);
     if (!kx && !ky) { kx = stick.x; ky = stick.y; }
+    if (beat > 0) { beat -= dt; if (kx || ky) { idle = 0; return null; } } // holding the picked pose; walk on after
     if (kx || ky) {
       if (mode !== 'free' || picked || idle > .3) dispatchEvent(new CustomEvent('figure:move'));
       mode = 'free'; picked = false; idle = 0; hint.classList.add('gone');
@@ -266,7 +270,7 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
     if (w) { const stride = mix(.5, 1.1, pace); phase = (phase + step / stride) % 1; gait(stride); }
   }
   function settle() { mode = 'home'; picked = false; x = z = face = v = idle = 0; at.set(0, 0, 0); fig.position.set(0, 0, 0); fig.rotation.y = 0; }
-  function reset() { letGo(); picked = false; idle = 0; if (mode !== 'home') mode = 'leave'; }
+  function reset() { letGo(); picked = false; idle = 0; beat = 0; if (mode !== 'home') mode = 'leave'; }
 
   /* --- the walk cycle, worked out from where the feet are --- */
   const e = new THREE.Euler(), q = new THREE.Quaternion(), qi = new THREE.Quaternion(), p3 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), X = new THREE.Vector3(1, 0, 0);

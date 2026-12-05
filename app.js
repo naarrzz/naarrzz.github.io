@@ -1,8 +1,8 @@
 // Pose lab: a jointed figure on a 3D stage, drawn the way Flex and Count draws a body
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
-import { createPlay } from './play-pose.js?v=4';
-import { makeWalk } from './play-walk.js?v=4';
+import { createPlay } from './play-pose.js?v=5';
+import { makeWalk } from './play-walk.js?v=5';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -164,6 +164,8 @@ function go(id, { push = true, scroll = true, replace = false } = {}) {
   if (push) history[phone && moved && !replace ? 'pushState' : 'replaceState'](null, '', id === 'about' ? location.pathname + location.search : '#/' + id);
   stage.enter(id === 'ask' ? 'tanod' : id); // Ask borrows the security room
 }
+// Low-end device: few cores or little memory (the same numbers the Ask check shows), Save-Data on, or ?lite in the address.
+const LITE = (() => { const n = navigator.hardwareConcurrency || 8, m = navigator.deviceMemory || 8; return n <= 4 || m <= 3 || !!(navigator.connection && navigator.connection.saveData) || /[?&]lite\b/.test(location.search); })();
 const isPhone = () => innerWidth <= 980; // the same width as the phone block in style.css and play-pose.js
 
 document.addEventListener('click', e => {
@@ -356,20 +358,25 @@ function makeStage() {
   const canvas = $('#stage');
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !LITE, powerPreference: 'high-performance' });
   } catch (e) {
     // No WebGL: the site still works as a plain page.
     document.body.classList.add('plain'); $('#btn-plain').hidden = true;
     return { enter() {}, theme() {}, resize() {} };
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // Graphics level: 0 full, then each step down is cheaper (see gfx() below). Low-end phones start lower, and any device
+  // that can't hold the frame rate steps down by itself. The level is kept for the visit, so the next page starts there.
+  let gfxLevel = LITE ? 1 : 0; try { gfxLevel = Math.max(gfxLevel, Math.min(5, +sessionStorage.getItem('narz-gfx') || 0)); } catch (e) {}
+  const perf = { t: 0, n: 0, wait: 3 };
+  const ratioFor = l => Math.min(devicePixelRatio, [2, 1.5, 1.25, 1, 1, .8][l]);
+  renderer.setPixelRatio(ratioFor(gfxLevel));
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   const hemi = new THREE.HemisphereLight(0xffffff, 0x3a3a48, 1.5); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xfff4e6, 3.2); key.position.set(2.6, 5.2, 3.8); scene.add(key);
-  key.castShadow = true; key.shadow.mapSize.set(innerWidth <= 820 ? 1024 : 2048, innerWidth <= 820 ? 1024 : 2048);
+  key.castShadow = gfxLevel < 4; { const sm = LITE ? 512 : innerWidth <= 820 ? 1024 : 2048; key.shadow.mapSize.set(sm, sm); }
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -3, near: .5, far: 16 }); key.shadow.bias = -.0005; key.shadow.normalBias = .03; key.shadow.radius = 5;
   const rimLight = new THREE.DirectionalLight(0x9fc4ff, 1.6); rimLight.position.set(-3, 3.2, -4); scene.add(rimLight);
   // Reflections: a small studio, baked once, so metal, glass and oiled skin have something to mirror.
@@ -402,7 +409,7 @@ function makeStage() {
     } else if (kind === 'brick') { x.fillStyle = g(120); x.fillRect(0, 0, 512, 512); for (let r = 0; r < 16; r++) for (let cx = -1; cx < 8; cx++) { x.fillStyle = g((175 + R(r * 13 + cx) * 70) | 0); x.fillRect(cx * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28); } speck(2500, .12, 60, 255, 2);
     } else if (kind === 'metal') { x.fillStyle = g(215); x.fillRect(0, 0, 512, 512); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(${R(i) > .5 ? 255 : 90},${R(i) > .5 ? 255 : 90},${R(i) > .5 ? 255 : 90},${.05 + R(i + 1) * .08})`; x.fillRect(0, R(i + 2) * 512, 512, 1); }
     } else if (kind === 'velvet') { for (let i = 0; i < 512; i += 2) { const v = 150 + Math.sin(i * .09) * 70 + R(i) * 30; x.fillStyle = g(v | 0); x.fillRect(i, 0, 2, 512); } }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = Math.min(LITE ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
     return (texCache[k] = t);
   }
 
@@ -685,7 +692,7 @@ function makeStage() {
         const key = [color, rough, metal, glow, flat, map, rep].join();
         if (!cache[key]) {
           const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, flatShading: flat, emissive: glow ? color : 0x000000, emissiveIntensity: glow });
-          if (map) { m.map = tex(map, rep); m.bumpMap = m.map; m.bumpScale = bump; }
+          if (map) { m.map = tex(map, rep); if (!LITE) { m.bumpMap = m.map; m.bumpScale = bump; } }
           m.userData.glow = glow > 0;
           R(m, 1, glow ? 'lit' : 'solid', new THREE.Color(color)); cache[key] = m;
         }
@@ -1218,6 +1225,7 @@ function makeStage() {
     if (isPhone()) cam.zoom = 1; // no zoom buttons there to undo a pinch
     showVideo(id);
     trailInit = false;
+    perf.wait = 2.5; perf.t = perf.n = 0; // the new room compiles its shaders first
   }
 
   function theme() {
@@ -1314,11 +1322,28 @@ function makeStage() {
     }
   }
 
+  // Frame-rate watch: every 2 s of drawing, if the average is under 42 fps, go one graphics level down.
+  // Skipped right after a page change (new room, new shaders) and while the tab or stage is hidden.
+  function gfx(l) {
+    gfxLevel = l; try { sessionStorage.setItem('narz-gfx', l); } catch (e) {}
+    renderer.setPixelRatio(ratioFor(l)); renderer.setSize(W, H, false);
+    if (l >= 4 && key.castShadow) key.castShadow = false; // the soft blob under the figure stays
+  }
+  function watch(raw) {
+    if (raw > .25) { perf.t = perf.n = 0; return; } // came back from a pause, not a slow frame
+    if (perf.wait > 0) { perf.wait -= raw; return; }
+    perf.t += raw; perf.n++;
+    if (perf.t < 2) return;
+    const fps = perf.n / perf.t; perf.t = perf.n = 0;
+    if (fps < 42 && gfxLevel < 4 || fps < 27 && gfxLevel < 5) { gfx(gfxLevel + 1); perf.wait = 1; } // a phone held at 30 fps (Low Power Mode) stops at 4
+  }
+
   function frame() {
     requestAnimationFrame(frame);
     if (!visible || document.body.classList.contains('plain')) return;
     if (isPhone() && scrollY > H) return; // the stage scrolled away: save the battery
-    const dt = Math.min(clock.getDelta(), .05);
+    const raw = clock.getDelta(), dt = Math.min(raw, .05);
+    watch(raw);
     tAll += dt;
     const t = reduceMotion ? 1.3 : (tState += dt);
     intro = Math.min(1, intro + dt * .9);

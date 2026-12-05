@@ -60,7 +60,7 @@ export function createPlay({ THREE, POSE, J, camera, canvas, isPhone, D, onPick 
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => pick(key)); grid.append(b); buttons.set(key, b);
   }
-  root.querySelector('.normal button').addEventListener('click', () => { release(); window.dispatchEvent(new CustomEvent('figure:normal')); }); // play-walk.js sends the figure home
+  root.querySelector('.normal button').addEventListener('click', () => { release(); window.dispatchEvent(new CustomEvent('figure:normal')); if (st.open) btn.click(); }); // play-walk.js sends the figure home; the menu closes too
 
   function mark() { for (const [k, b] of buttons) b.setAttribute('aria-pressed', String(k === st.held)); }
   function pick(key) { st.held = key; mark(); window.dispatchEvent(new CustomEvent('figure:pose')); if (onPick) onPick(key); }
