@@ -325,6 +325,7 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
   return {
     before, after, reset, at, hint,
     get rest() { return (mode === 'free' || mode === 'back') && !picked; }, // stand relaxed instead of playing the room's scene
+    get moving() { return v > .15; },
     get away() { return mode !== 'home'; },
   };
 }

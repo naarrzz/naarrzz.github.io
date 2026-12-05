@@ -2,7 +2,7 @@
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
 import { createPlay } from './play-pose.js?v=6';
-import { makeWalk } from './play-walk.js?v=6';
+import { makeWalk } from './play-walk.js?v=7';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -641,6 +641,17 @@ function makeStage() {
   };
   const ease = (x) => x * x * (3 - 2 * x);
   const wave01 = (t, period, hold = .18) => { const p = (t % period) / period, up = p < .5 ? p * 2 : 2 - p * 2; return ease(Math.min(1, Math.max(0, (up - hold / 2) / (1 - hold)))); };
+
+  // the gym's dumbbell rack, in room coordinates (see the flex world and ROOMS.flex in play-walk.js)
+  const RACK = [-2.9, -2.2], RACK_REPS = 4, RACK_BEAT = 2.4;
+  let rackT = 0;
+  function rackPose(rt, t) {
+    const p = alive('relaxed', t), lift = ease(Math.min(1, rt / .5)); // arms come up to the bells, then curl in turn
+    const curl = (o) => { const u = rt - .5 - o; return u < 0 || u > RACK_REPS * RACK_BEAT ? 0 : wave01(u, RACK_BEAT); };
+    p.peak = lift; p.shR = [-4 * lift, 0, -16 * lift]; p.shL = [-4 * lift, 0, 16 * lift];
+    p.elR = [-(16 + 126 * curl(0)), 0, 0]; p.elL = [-(16 + 126 * curl(RACK_BEAT / 2)), 0, 0];
+    return p;
+  }
 
   const STATES = {
     about: { cam: [-.2, .08, 4.7], ...seq([['frontDouble', 'Front double biceps', 3.8], ['victory', 'Classic pose', 3.8], ['mostMuscular', 'Most muscular', 3.4], ['arnold', 'Three-quarter twist', 3.6], ['backDouble', 'Back double biceps', 3.4]]) },
@@ -1362,7 +1373,14 @@ function makeStage() {
     // Order matters: the walk comes off first (what it saved still has the look in it), then the look, then the pose goes on.
     walk.before(dt, stId, STATES[stId].cam[0], cam.yaw, dragging);
     const rest = walk.rest; // walked off somewhere: the room's own scene waits until the figure is back
-    const held = play.held, p = held ? alive(held, t) : dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : rest ? alive('relaxed', t) : st.pose(t);
+    // gym: walk up to the dumbbell rack and the figure picks up the bells and curls a few reps; walking away puts them down
+    let atRack = false;
+    if (stId === 'flex' && rest && !play.held) {
+      const ry = STATES.flex.cam[0], rc = Math.cos(ry), rs = Math.sin(ry), fx = fig.position.x, fz = fig.position.z;
+      atRack = Math.hypot(fx * rc - fz * rs - RACK[0], fx * rs + fz * rc - RACK[1]) < 1.65;
+    }
+    if (atRack && !walk.moving) rackT += dt; else if (!atRack) rackT = 0;
+    const held = play.held, p = held ? alive(held, t) : dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : atRack ? rackPose(rackT, t) : rest ? alive('relaxed', t) : st.pose(t);
     play.unlook();
     applyPose(p, 1 - Math.exp(-dt * (reduceMotion ? 60 : 5.5)));
     play.look(dt, reduceMotion);
@@ -1397,7 +1415,7 @@ function makeStage() {
       tr.scale.set(.06, .11 - .02 * f, .07 - .008 * f); // shorter, and smaller than the biceps in a biceps pose
     }
     fig.scale.setScalar(.6 + .4 * (1 - Math.pow(1 - intro, 3)));
-    bellK += ((st.bells ? 1 : 0) - bellK) * (1 - Math.exp(-dt * 6));
+    bellK += (((st.bells && !rest) || atRack ? 1 : 0) - bellK) * (1 - Math.exp(-dt * 6));
     for (const b of bells) { b.scale.setScalar(Math.max(.001, bellK)); b.visible = bellK > .02; }
 
     // counted arm(s) in red
