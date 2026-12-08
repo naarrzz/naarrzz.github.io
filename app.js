@@ -486,7 +486,7 @@ function makeStage() {
     if (armKey) arms[armKey].bodies.push(o);
     return o;
   }
-  const abs = [], absLow = [];
+  const abs = [], absLow = [], pecs = {};
   const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), pA = new THREE.Vector3(), pB = new THREE.Vector3();
   bone('hips', 'spine'); bone('spine', 'chest'); bone('chest', 'neck'); bone('neck', 'head');
   bone('shL', 'shR'); bone('hpL', 'hpR');
@@ -498,7 +498,7 @@ function makeStage() {
     arms[k].triceps = muscle('sh' + k, .06, .11, .07, s * .012, -.16, -.03, k); // triceps (rounds out under the arm when flexed)
     muscle('el' + k, .056, .1, .058, 0, -.09, .006, k);             // forearm
     muscle('hand' + k, .048, .052, .05, 0, -.01, 0, k);             // fist
-    muscle('chest', .118, .085, .075, s * .1, .075, .075);          // pec
+    pecs[k] = muscle('chest', .118, .085, .075, s * .1, .075, .075); // pec (it squeezes in when a pose sets pec, see frame)
     { const lat = muscle('chest', .088, .3, .09, s * .14, -.125, -.035); lat.rotation.z = -s * .3; } // lat, from the armpit down to the hip
     muscle('hp' + k, .1, .2, .112, s * .022, -.19, .028);           // quad sweep
     muscle('hp' + k, .085, .15, .09, 0, -.2, -.05);                 // hamstring
@@ -1057,6 +1057,7 @@ function makeStage() {
     w.use({ label: 'Dumbbell bench press', at: [2.6, -1.9], y: .5, r: 1, hold: true, when: () => carry, spot: benchSpot, stop: 'Sit up',
       pose: (t, e) => { // a real press: bells meet over the chest, elbows drop below the bench with the forearms upright; the wrists turn so the grip stays overhand and the handles stay in line with the shoulders
         const p = lie(t, e), k = wave01(e, 2.4, .25);
+        p.pec = Math.pow(1 - k, 1.5); // the chest squeezes as the bells meet at the top
         for (const s of [1, -1]) { const a = pressArm(s, k), n = s > 0 ? 'L' : 'R'; p['sh' + n] = a[0]; p['el' + n] = a[1]; p['wr' + n] = a[2]; }
         return p;
       } });
@@ -1862,7 +1863,7 @@ function makeStage() {
   /* --- state --- */
   const dbgYaw = +(new URLSearchParams(location.search).get('yaw') || 0); // ?yaw=1.57 looks from the side, for tuning
   const dbgPose = new URLSearchParams(location.search).get('pose'); // ?pose=mostMuscular holds one pose, for tuning
-  let st = STATES.about, stId = 'about', tState = 0, tAll = 0, reps = 0, repDown = { L: true, R: true }, phoneOn = 0, intro = 0, lastName = '', bellK = 0, peakK = 0, curlK = 0;
+  let st = STATES.about, stId = 'about', tState = 0, tAll = 0, reps = 0, repDown = { L: true, R: true }, phoneOn = 0, intro = 0, lastName = '', bellK = 0, peakK = 0, curlK = 0, pecK = 0;
   let play = null; // pose buttons and look control, see play-pose.js
   // walking with WASD or the joystick, see play-walk.js
   const walkHint = document.createElement('div');
@@ -2129,7 +2130,8 @@ function makeStage() {
     { const br = reduceMotion ? 0 : Math.sin(t * 1.7); for (const a of abs) a.scale.set(.046 * (1 + .05 * br), .042 * (1 + .05 * br), .022 * (1 + .3 * br)); } // abs swell and settle with the breath, in place
     // biceps: as the elbow closes in a flexing pose, the muscle shortens and rises into a peak on the side the forearm folds to
     peakK += ((p.peak || 0) - peakK) * (1 - Math.exp(-dt * 5));
-    curlK += ((p.curl || 0) - curlK) * (1 - Math.exp(-dt * 5)); // wrists curl the same way the elbow folds
+    curlK += ((p.curl || 0) - curlK) * (1 - Math.exp(-dt * 5));
+    pecK += ((p.pec || 0) - pecK) * (1 - Math.exp(-dt * 10)); // wrists curl the same way the elbow folds
     for (const k of ['L', 'R']) {
       if (curlK > .5 && !p['wr' + k]) { const b0 = 2 * Math.acos(Math.min(1, Math.abs(J['el' + k].quaternion.w))); J['wr' + k].quaternion.identity().slerp(J['el' + k].quaternion, Math.min(1, curlK * D / Math.max(.2, b0))); }
       const fv = v3.set(0, -1, 0).applyQuaternion(J['el' + k].quaternion), bend = Math.acos(Math.max(-1, Math.min(1, -fv.y)));
@@ -2140,6 +2142,7 @@ function makeStage() {
       const tr = arms[k].triceps, to = .03 - .008 * f, sx = k === 'L' ? 1 : -1;
       tr.position.set(-dx / dl * to + sx * .012 * (1 - f), -.16 + .015 * f, -dz / dl * to); tr.rotation.y = Math.atan2(-dx, -dz) + Math.PI;
       tr.scale.set(.06, .11 - .02 * f, .07 - .008 * f); // shorter, and smaller than the biceps in a biceps pose
+      const pe = pecs[k]; pe.position.set(sx * (.1 - .016 * pecK), .075, .075 + .01 * pecK); pe.scale.set(.118 - .01 * pecK, .085 + .005 * pecK, .075 + .022 * pecK); // pec squeeze: in toward the middle and fuller
     }
     fig.scale.setScalar(.6 + .4 * (1 - Math.pow(1 - intro, 3)));
     bellK += ((st.bells && carry ? 1 : 0) - bellK) * (1 - Math.exp(-dt * 6));
