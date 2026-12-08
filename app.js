@@ -1044,7 +1044,11 @@ function makeStage() {
       } });
     // the bench: lie back along it, hips near the foot end, feet on the floor
     const benchSpot = [2.925, -1.626, .871], lie = (t, e) => { const p = benchPose(t, e); p.y = -.38; p.hpL = [25, 0, 14]; p.hpR = [25, 0, -14]; p.knL = p.knR = [70, 0, 0]; return p; };
-    w.use({ label: 'Dumbbell bench press', at: [2.6, -1.9], y: .5, r: 1, hold: true, when: () => carry, spot: benchSpot, stop: 'Sit up', pose: lie });
+    w.use({ label: 'Dumbbell bench press', at: [2.6, -1.9], y: .5, r: 1, hold: true, when: () => carry, spot: benchSpot, stop: 'Sit up',
+      pose: (t, e) => { // a real press: arms straight up over the chest, then elbows out to the sides with the forearms upright, and back up
+        const p = lie(t, e), k = wave01(e, 2.4, .25), sx = -86 + 74 * k, sz = 8 + 70 * k, el = -(4 + 86 * k);
+        p.shL = [sx, 0, sz]; p.shR = [sx, 0, -sz]; p.elL = [el, 0, 0]; p.elR = [el, 0, 0]; return p;
+      } });
     w.use({ label: 'Lie on the bench', at: [2.6, -1.9], y: .5, r: 1, hold: true, when: free, spot: benchSpot, stop: 'Get up',
       pose: t => { const p = lie(t, 0); p.shL = [-15, 0, 30]; p.shR = [-15, 0, -30]; p.elL = p.elR = [-70, 0, 0]; return p; } });
     // the top plate on the near horn comes off and goes back
@@ -1857,7 +1861,7 @@ function makeStage() {
   const useTip = document.createElement('div');
   useTip.className = 'chip glass use-tip'; useTip.innerHTML = '<kbd>E</kbd><span></span>'; hud.hint.after(useTip);
   const useBtn = document.createElement('button');
-  useBtn.className = 'use-btn'; useBtn.type = 'button'; useBtn.innerHTML = '<span class="use-name glass"></span><b class="glass">E</b>';
+  useBtn.className = 'use-btn'; useBtn.type = 'button'; useBtn.className += ' glass'; useBtn.innerHTML = '<span class="use-name"></span>';
   document.body.append(useBtn);
   let useNear = null, useCur = null, useWant = false, useText = '';
   useBtn.addEventListener('click', () => { useWant = true; });
@@ -1874,6 +1878,7 @@ function makeStage() {
   const toRoom = (x, z) => { const r = STATES[stId].cam[0], c = Math.cos(r), s = Math.sin(r); return [x * c - z * s, x * s + z * c]; };
   function startUse(u) {
     if (u.run && u.run()) return;
+    if (useCur && useCur !== u && useCur.hold) useCur.on = false;
     if (!u.once) u.on = u.hold ? true : !u.on;
     u.e = 0; u.n++;
     if (play && play.held) play.release();
@@ -1887,6 +1892,7 @@ function makeStage() {
     walk.use(face, spot); useCur = u;
   }
   if (/[?&]debug\b/.test(location.search)) window.__use = () => ({ room: stId, at: toRoom(fig.position.x, fig.position.z).map(v => +v.toFixed(2)), near: useNear && useText, cur: useCur && useCur.label, carry, floorOn, act, away: walk.away, uses: (worlds[stId] || { uses: [] }).uses.map(u => [u.label, u.at, u.on]) }); // ?debug, for testing
+  if (/[?&]debug\b/.test(location.search)) { window.__go = (x, z) => { const p = toWorld(x, z); walk.use(0, [p[0], p[1], 0]); }; window.__stop = () => walk.unuse(); window.__start = i => startUse(worlds[stId].uses[i]); window.__end = () => endUse(); }
   function endUse() { if (!useCur) return; if (useCur.hold) useCur.on = false; useCur = null; walk.unuse(); }
 
   function enter(id) {
@@ -2073,7 +2079,7 @@ function makeStage() {
       useNear = useNear || back;
     }
     if (useWant) { useWant = false; if (useCur && useCur.hold) endUse(); else if (useNear) startUse(useNear); }
-    if (useCur && (play.held || act || (walk.moving && useCur.e > .35) || (!useCur.hold && useCur.e > useCur.dur))) endUse();
+    if (useCur && (play.held || act || (walk.moving && !walk.spot && useCur.e > .35) || (!useCur.hold && useCur.e > useCur.dur))) endUse();
     let squat = 0;
     if (act) {
       actT += dt; const u = Math.min(1, actT / ACT_LEN); squat = Math.pow(Math.sin(Math.PI * u), .7);
@@ -2212,7 +2218,7 @@ function makeStage() {
     { // the E prompt over the thing in reach, or the E button on phones
       const u = useNear, show = !!u && intro > .6;
       const txt = !u ? useText : useCur === u && u.hold ? (u.stop || 'Stop') : Array.isArray(u.label) ? u.label[u.on ? 1 : 0] : u.label;
-      if (txt !== useText) { useText = txt; useTip.querySelector('span').textContent = txt; useBtn.querySelector('.use-name').textContent = txt; useBtn.setAttribute('aria-label', txt + ' (E)'); }
+      if (txt !== useText) { useText = txt; useTip.querySelector('span').textContent = txt; useBtn.querySelector('.use-name').textContent = txt; useBtn.setAttribute('aria-label', txt); }
       useTip.classList.toggle('show', show && !phoneMode); useBtn.classList.toggle('show', show && phoneMode);
       if (show && !phoneMode) { const [wx, wz] = u.fallback ? [fig.position.x, fig.position.z] : toWorld(u.at[0], u.at[1]); place(useTip, v3.set(wx, u.fallback ? 2.15 : u.y + .3, wz), 0, -8, true); }
     }
