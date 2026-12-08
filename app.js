@@ -1045,8 +1045,8 @@ function makeStage() {
     // the bench: lie back along it, hips near the foot end, feet on the floor
     const benchSpot = [2.925, -1.626, .871], lie = (t, e) => { const p = benchPose(t, e); p.y = -.38; p.hpL = [25, 0, 14]; p.hpR = [25, 0, -14]; p.knL = p.knR = [70, 0, 0]; return p; };
     w.use({ label: 'Dumbbell bench press', at: [2.6, -1.9], y: .5, r: 1, hold: true, when: () => carry, spot: benchSpot, stop: 'Sit up',
-      pose: (t, e) => { // a real press: arms straight up over the chest, then elbows out to the sides with the forearms upright, and back up
-        const p = lie(t, e), k = wave01(e, 2.4, .25), sx = -86 + 74 * k, sz = 8 + 70 * k, el = -(4 + 86 * k);
+      pose: (t, e) => { // a real press: bells meet over the chest, then the elbows drop below the bench at about 60 degrees from the body with the forearms upright, and press back up
+        const p = lie(t, e), k = wave01(e, 2.4, .25), sx = -88 + 113 * k, sz = 4 + 56 * k, el = -(4 + 106 * k);
         p.shL = [sx, 0, sz]; p.shR = [sx, 0, -sz]; p.elL = [el, 0, 0]; p.elR = [el, 0, 0]; return p;
       } });
     w.use({ label: 'Lie on the bench', at: [2.6, -1.9], y: .5, r: 1, hold: true, when: free, spot: benchSpot, stop: 'Get up',
