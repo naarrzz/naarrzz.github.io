@@ -680,6 +680,51 @@ function makeStage() {
     return p;
   }
 
+  /* --- E interactions ---
+     USE (w.use in a room builder): {
+       label: 'Open the vault' or ['Open the vault', 'Close the vault'] (off, on),
+       at: [x, z] the prop, in room coordinates; y: how high it is (for the prompt and the default reach), r: how close counts,
+       hold: true keeps the action going until E again or a step; otherwise E flips u.on and the figure gestures for dur seconds,
+       once: true leaves u.on alone (a one-shot, use u.e and u.n),
+       spot: [x, z, turn] room coordinates to step onto while using it (turn 0 faces +z, toward the camera's side),
+       pose(t, e, u): the figure while using it (e: seconds since E), default reaches toward y,
+       anim(k, u, t, dt): moves the prop every frame; k eases toward u.on (0 or 1) at speed; u.e counts seconds since the last E,
+       when(): only offered while this is true, run(): extra work on E (return true to skip the gesture)
+     } */
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  // a short reach out and back over dur seconds (0 to 1 to 0)
+  const swing = (e, dur) => Math.pow(Math.sin(Math.PI * clamp01(e / dur)), .6);
+  // one arm reaching forward to height h (metres off the floor), k 0 to 1; low targets bend the knees and back
+  function reachPose(t, k, h = 1.1, side = 'R') {
+    const p = alive('relaxed', t), s = side === 'R' ? -1 : 1, low = clamp01((.9 - h) / .7);
+    const a = Math.max(20, Math.min(175, 90 + (h - 1.4) * 95)) * (1 - low * .35);
+    p['sh' + side] = [-a * k, 0, s * -10 * k + s * -18 * (1 - k)]; p['el' + side] = [-14 * (1 - k) - 8 * k, 0, 0];
+    p.spine = [18 * low * k, 0, 0]; p.chest = [10 * low * k - 4, 0, 0]; p.head = [(h < 1.4 ? 14 : -10) * k, 0, 0];
+    if (low) { p.y = -.28 * low * k; p.hpL = [-55 * low * k, 0, 6]; p.hpR = [-55 * low * k, 0, -6]; p.knL = p.knR = [95 * low * k, 0, 0]; p.anL = p.anR = [-30 * low * k, 0, 0]; }
+    return p;
+  }
+  // both hands out in front at height h, k 0 to 1 (hold a thing, push a thing)
+  function bothPose(t, k, h = 1.1) {
+    const p = reachPose(t, k, h, 'R'), q = reachPose(t, k, h, 'L');
+    p.shL = q.shL; p.elL = q.elL; p.shR = [p.shR[0], 0, -6 * k - 18 * (1 - k)]; p.shL = [q.shL[0], 0, 6 * k + 18 * (1 - k)];
+    return p;
+  }
+  // sitting on something about .48 m high
+  function sitPose(t) {
+    const p = alive('relaxed', t);
+    p.y = -.42; p.hpL = [-88, 0, 6]; p.hpR = [-88, 0, -6]; p.knL = p.knR = [88, 0, 0]; p.anL = p.anR = [0, 0, 0]; p.spine = [4, 0, 0];
+    return p;
+  }
+  // lying on the back (a bench), arms pushing a bar up and down
+  function benchPose(t, e) {
+    const p = alive('relaxed', t), u = wave01(e, 2.4, .25);
+    p.y = -.46; p.hips = [-90, 0, 0]; p.spine = [0, 0, 0]; p.chest = [0, 0, 0]; p.head = [6, 0, 0];
+    p.hpL = [-10, 0, 14]; p.hpR = [-10, 0, -14]; p.knL = p.knR = [96, 0, 0]; p.anL = p.anR = [-10, 0, 0];
+    p.shL = [-90 + 70 * (1 - u) * 0 - 20 * (1 - u), 0, 30 + 40 * (1 - u)]; p.shR = [-90 - 20 * (1 - u), 0, -30 - 40 * (1 - u)];
+    p.elL = [-(10 + 90 * (1 - u)), 0, 0]; p.elR = [-(10 + 90 * (1 - u)), 0, 0];
+    return p;
+  }
+
   const STATES = {
     about: { cam: [-.2, .08, 4.7], ...seq([['frontDouble', 'Front double biceps', 3.8], ['victory', 'Classic pose', 3.8], ['mostMuscular', 'Most muscular', 3.4], ['arnold', 'Three-quarter twist', 3.6], ['backDouble', 'Back double biceps', 3.4]]) },
     flex: { cam: [-.85, .08, 4.6], hot: 'LR', reps: true, angle: 'R', bells: true,
@@ -725,7 +770,7 @@ function makeStage() {
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   function mkWorld(id, pal, build) {
     const g = new THREE.Group(); g.visible = false; scene.add(g);
-    const reg = [], ticks = [], cache = {};
+    const reg = [], ticks = [], cache = {}, uses = [];
     const R = (m, base, tone, col) => { const e = { m, base, mul: 1, tone, col }; reg.push(e); return e; };
     const w = {
       g, pal,
@@ -751,11 +796,13 @@ function makeStage() {
       line(pts, m, parent = g) { const o = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p))), m); parent.add(o); return o; },
       label(text, x, y, z, { tone = 'ink', o = .85, parent = g, ...opts } = {}) { const s = makeLabel(text, opts); s.position.set(x, y, z); if (tone === 'acc') s.material.color.set(pal.acc); s.userData.e = R(s.material, o, tone === 'ink' ? 'ink' : 'raw'); parent.add(s); return s; },
       tick(fn) { ticks.push(fn); },
+      // Something the figure can use with E. See USE below for the fields.
+      use(o) { const u = { r: 1.3, y: 1.1, dur: 1.4, speed: 3, on: false, k: 0, e: 99, n: 0, ...o }; uses.push(u); return u; },
       reg(e) { reg.push(e); },
     };
     const ground = w.M(new THREE.CircleGeometry(16, 56), 0, -.004, 0, w.mat(pal.floor, { rough: pal.floorRough ?? .85, metal: pal.floorMetal ?? 0, map: pal.floorTex || 'concrete', rep: pal.floorRep || 12, bump: pal.floorBump ?? .6 })); ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
     build(w);
-    worlds[id] = { g, reg, ticks, k: 0 };
+    worlds[id] = { g, reg, ticks, uses, use: w.use, k: 0 };
   }
   const rnd = (i, s = 1) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
   const STEEL = { rough: .4, metal: .8 }, DARK = { rough: .55, metal: .5 };
@@ -1258,6 +1305,41 @@ function makeStage() {
   const walkHint = document.createElement('div');
   walkHint.className = 'hint'; walkHint.innerHTML = '<span>WASD to walk</span>'; hud.hint.after(walkHint);
   const walk = makeWalk({ fig, J, canvas, hint: walkHint, isPhone });
+  // E to use the nearest thing: a prompt floats over it (desktop), a round E button sits above Play (phones).
+  const useTip = document.createElement('div');
+  useTip.className = 'chip glass use-tip'; useTip.innerHTML = '<kbd>E</kbd><span></span>'; hud.hint.after(useTip);
+  const useBtn = document.createElement('button');
+  useBtn.className = 'use-btn'; useBtn.type = 'button'; useBtn.innerHTML = '<span class="use-name glass"></span><b class="glass">E</b>';
+  document.body.append(useBtn);
+  let useNear = null, useCur = null, useWant = false, useText = '';
+  useBtn.addEventListener('click', () => { useWant = true; });
+  useBtn.addEventListener('pointerdown', e => e.preventDefault()); // keeps the joystick's thumb free and the page still
+  addEventListener('keydown', e => {
+    if (e.code !== 'KeyE' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.body.classList.contains('plain') || document.querySelector('.menu.open, dialog[open], [aria-modal="true"]:not([hidden])')) return;
+    const el = document.activeElement;
+    if (el && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+    useWant = true;
+  });
+  // room coordinates <-> world coordinates for the room on screen
+  const toWorld = (x, z) => { const r = STATES[stId].cam[0], c = Math.cos(r), s = Math.sin(r); return [x * c + z * s, -x * s + z * c]; };
+  const toRoom = (x, z) => { const r = STATES[stId].cam[0], c = Math.cos(r), s = Math.sin(r); return [x * c - z * s, x * s + z * c]; };
+  function startUse(u) {
+    if (u.run && u.run()) return;
+    if (!u.once) u.on = u.hold ? true : !u.on;
+    u.e = 0; u.n++;
+    if (play && play.held) play.release();
+    const [wx, wz] = toWorld(u.at[0], u.at[1]);
+    let spot = null, face = Math.atan2(wx - fig.position.x, wz - fig.position.z);
+    if (u.spot) {
+      const [sx, sz] = toWorld(u.spot[0], u.spot[1]);
+      face = u.spot[2] === undefined ? Math.atan2(wx - sx, wz - sz) : u.spot[2] + STATES[stId].cam[0];
+      spot = [sx, sz, face];
+    }
+    walk.use(face, spot); useCur = u;
+  }
+  if (/[?&]debug\b/.test(location.search)) window.__use = () => ({ room: stId, at: toRoom(fig.position.x, fig.position.z).map(v => +v.toFixed(2)), near: useNear && useText, cur: useCur && useCur.label, carry, floorOn, act, away: walk.away, uses: (worlds[stId] || { uses: [] }).uses.map(u => [u.label, u.at, u.on]) }); // ?debug, for testing
+  function endUse() { if (!useCur) return; if (useCur.hold) useCur.on = false; useCur = null; walk.unuse(); }
 
   function enter(id) {
     if (play) play.release(); // a page change goes back to the normal pose cycle
@@ -1384,6 +1466,13 @@ function makeStage() {
     if (perf.slow >= 2) { gfx(gfxLevel + 1); perf.slow = 0; perf.wait = 1; }
   }
 
+  // gym bells: E picks them up off the floor, or puts them down anywhere
+  let rackNow = false;
+  const bellPick = worlds.flex.use({ label: 'Pick up the dumbbells', at: [0, 0], y: .1, r: 1.15, once: true, when: () => stId === 'flex' && floorOn && !carry && !act,
+    run: () => { if (play.held) play.release(); act = 'pick'; actT = 0; return true; } });
+  const bellDrop = worlds.flex.use({ label: 'Put the dumbbells down', at: [0, 0], r: 1, once: true, fallback: true, when: () => stId === 'flex' && carry && walk.away && !rackNow && !act,
+    run: () => { act = 'drop'; actT = 0; return true; } });
+
   function frame() {
     requestAnimationFrame(frame);
     if (!visible || document.body.classList.contains('plain')) return;
@@ -1398,27 +1487,45 @@ function makeStage() {
     // pose
     if (!play) play = createPlay({ THREE, POSE, J, camera, canvas, isPhone, D });
     // Order matters: the walk comes off first (what it saved still has the look in it), then the look, then the pose goes on.
-    walk.before(dt, stId, STATES[stId].cam[0], cam.yaw, dragging);
+    walk.before(dt, stId, STATES[stId].cam[0], cam.yaw, dragging || !!useCur);
     const rest = walk.rest; // walked off somewhere: the room's own scene waits until the figure is back
     // gym: bells live in the figure's hands (carry) or on the floor. Walk up to the rack and it takes them and curls a few reps;
     // picking a pose makes it put them down first; walking up to the ones on the floor, it squats and picks them up again.
-    if (stId !== lastId) { lastId = stId; carry = true; floorOn = false; act = null; rackT = pickT = 0; }
+    if (stId !== lastId) { lastId = stId; carry = true; floorOn = false; act = null; rackT = pickT = 0; endUse(); }
     { const away = walk.away; if (wasAway && !away) { carry = true; floorOn = false; act = null; } wasAway = away; } // back home: the room's own scene, bells in hand
     const isGym = stId === 'flex';
     let atRack = false, nearFloor = false;
-    if (isGym && rest && !play.held) {
+    if (isGym && !play.held) {
       const ry = STATES.flex.cam[0], rc = Math.cos(ry), rs = Math.sin(ry), fx = fig.position.x, fz = fig.position.z;
-      atRack = Math.hypot(fx * rc - fz * rs - RACK[0], fx * rs + fz * rc - RACK[1]) < 1.65;
+      atRack = rest && !useCur && Math.hypot(fx * rc - fz * rs - RACK[0], fx * rs + fz * rc - RACK[1]) < 1.65;
       const fd = Math.hypot(fx - floorAt[0], fz - floorAt[1]);
-      if (fd > 1.1) armed = true; // only after stepping away from them does walking back pick them up again
-      nearFloor = floorOn && !carry && armed && fd < .75;
+      if (fd > 1.1 || walk.moving) armed = true; // any step after putting them down: walking onto them (or stopping right on them) picks them up
+      nearFloor = floorOn && !carry && armed && fd < .75 && walk.away && !useCur;
     }
+    rackNow = atRack;
     if (atRack && !walk.moving) { rackT += dt; carry = true; } else if (!atRack) rackT = 0;
     if (isGym && !act) {
       if (play.held && carry) act = 'drop';
       else if (nearFloor && !atRack && !walk.moving) { pickT += dt; if (pickT > .25) act = 'pick'; } else pickT = 0;
       if (act) actT = 0;
     }
+    // E: the nearest thing in reach (a fallback, like putting the bells down, only when nothing else is)
+    useNear = null;
+    if (useCur && useCur.hold) useNear = useCur;
+    else if (worlds[stId] && intro > .6 && !act) {
+      const [fx, fz] = toRoom(fig.position.x, fig.position.z); let best = 1e9, back = null;
+      if (isGym) { const [bx, bz] = toRoom(floorAt[0], floorAt[1]); bellPick.at[0] = bx; bellPick.at[1] = bz; bellDrop.at[0] = fx; bellDrop.at[1] = fz; }
+      for (const u of worlds[stId].uses) {
+        if (u.when && !u.when()) continue;
+        const d = Math.hypot(fx - u.at[0], fz - u.at[1]);
+        if (d >= u.r) continue;
+        if (u.fallback) { back = back || u; continue; }
+        if (d < best) { best = d; useNear = u; }
+      }
+      useNear = useNear || back;
+    }
+    if (useWant) { useWant = false; if (useCur && useCur.hold) endUse(); else if (useNear) startUse(useNear); }
+    if (useCur && (play.held || act || (walk.moving && useCur.e > .35) || (!useCur.hold && useCur.e > useCur.dur))) endUse();
     let squat = 0;
     if (act) {
       actT += dt; const u = Math.min(1, actT / ACT_LEN); squat = Math.pow(Math.sin(Math.PI * u), .7);
@@ -1434,7 +1541,8 @@ function makeStage() {
       if (u >= 1) { act = null; pickT = 0; }
     }
     floorBellG.visible = floorOn && isGym;
-    const held = play.held, p = act ? squatPose(squat, t) : held ? alive(held, t) : dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : atRack ? rackPose(rackT, t) : rest ? alive('relaxed', t) : st.pose(t);
+    const usePose = u => u.pose ? u.pose(t, u.e, u) : reachPose(t, u.hold ? ease(clamp01(u.e / .5)) : swing(u.e, u.dur), u.y);
+    const held = play.held, p = act ? squatPose(squat, t) : held ? alive(held, t) : dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : useCur ? usePose(useCur) : atRack ? rackPose(rackT, t) : rest ? alive('relaxed', t) : st.pose(t);
     play.unlook();
     applyPose(p, 1 - Math.exp(-dt * (reduceMotion ? 60 : 5.5)));
     play.look(dt, reduceMotion);
@@ -1509,6 +1617,7 @@ function makeStage() {
       w.g.position.y = (1 - w.k) * -.7;
       clearView(w, cam.base - STATES[id].cam[0], cd);
       if (!reduceMotion) for (const fn of w.ticks) fn(tAll, dt);
+      for (const u of w.uses) { u.e += dt; u.k += ((u.on ? 1 : 0) - u.k) * (reduceMotion ? 1 : 1 - Math.exp(-dt * u.speed)); if (u.anim) u.anim(u.k, u, tAll, dt); }
       const fading = w.k < .97;
       for (const e of w.reg) {
         if (e.tone === 'solid' || e.tone === 'lit') { if (e.m.transparent !== fading) { e.m.transparent = fading; e.m.needsUpdate = true; } e.m.opacity = fading ? w.k : 1; }
@@ -1552,6 +1661,13 @@ function makeStage() {
     if (st.reps && !held) place(hud.reps, b3, phoneMode ? (phoneOn > .5 ? -128 : 44) : 30, phoneMode ? (phoneOn > .5 ? -30 : 6) : -20);
     else place(hud.pose, b3, 0, phoneMode ? -4 : -30, true);
     place(hud.hint, v3.set(fig.position.x, -.02, fig.position.z), 0, 10, true);
+    { // the E prompt over the thing in reach, or the E button on phones
+      const u = useNear, show = !!u && intro > .6;
+      const txt = !u ? useText : useCur === u && u.hold ? (u.stop || 'Stop') : Array.isArray(u.label) ? u.label[u.on ? 1 : 0] : u.label;
+      if (txt !== useText) { useText = txt; useTip.querySelector('span').textContent = txt; useBtn.querySelector('.use-name').textContent = txt; useBtn.setAttribute('aria-label', txt + ' (E)'); }
+      useTip.classList.toggle('show', show && !phoneMode); useBtn.classList.toggle('show', show && phoneMode);
+      if (show && !phoneMode) { const [wx, wz] = u.fallback ? [fig.position.x, fig.position.z] : toWorld(u.at[0], u.at[1]); place(useTip, v3.set(wx, u.fallback ? 2.15 : u.y + .3, wz), 0, -8, true); }
+    }
     if (!phoneMode) place(walkHint, v3.set(fig.position.x, -.02, fig.position.z), 0, 28, true);
 
     // wrist trail

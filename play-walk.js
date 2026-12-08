@@ -185,6 +185,8 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
   const kept = Object.fromEntries(JOINTS.map(n => [n, new THREE.Quaternion()])), keptHips = new THREE.Vector3();
   const pose = Object.fromEntries(JOINTS.map(n => [n, new THREE.Quaternion()])), hips = new THREE.Vector3();
   let laid = false;
+  // E-interactions (app.js): turn toward a prop, and maybe step onto a spot (a bench, a chair) while using it.
+  let faceTo = null, spot = null;
 
   addEventListener('figure:pose', () => { idle = 0; beat = BEAT; if (mode === 'home' || mode === 'leave') return; mode = 'free'; picked = true; }); // keys and joystick stay held
 
@@ -198,6 +200,7 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
     if (!kx && !ky) { kx = stick.x; ky = stick.y; }
     if (beat > 0) { beat -= dt; if (kx || ky) { idle = 0; return null; } } // holding the picked pose; walk on after
     if (kx || ky) {
+      faceTo = null; spot = null;
       if (mode !== 'free' || picked || idle > .3) dispatchEvent(new CustomEvent('figure:move'));
       mode = 'free'; picked = false; idle = 0; hint.classList.add('gone');
       const far = Math.hypot(kx, ky), s = Math.sin(camYaw), c = Math.cos(camYaw);
@@ -242,14 +245,15 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
         if (n) { aim = Math.atan2(gx * c + gz * s, -gx * s + gz * c); }
         want = SPEED * go[2] * Math.min(1, n);
       } else if (mode === 'back') aim = 0;
+      else if (spot) { aim = spot[2]; const k = 1 - Math.exp(-dt * 4); x += (spot[0] - x) * k; z += (spot[1] - z) * k; }
+      else if (faceTo !== null) aim = faceTo;
       const turn = wrap(aim - face);
       face = wrap(face + turn * (1 - Math.exp(-dt * 9)));
       want *= Math.max(0, Math.cos(turn)); // turn first, then go
       v += (want - v) * (1 - Math.exp(-dt * (want > v ? 7 : 10)));
       if (v < .01 && !want) v = 0;
       x += Math.sin(face) * v * dt; z += Math.cos(face) * v * dt;
-      const o = pushOut(room, x * c - z * s, x * s + z * c);
-      x = o.x * c + o.z * s; z = -o.x * s + o.z * c;
+      if (!spot) { const o = pushOut(room, x * c - z * s, x * s + z * c); x = o.x * c + o.z * s; z = -o.x * s + o.z * c; }
       if (mode === 'back' && !go) {
         x *= Math.exp(-dt * 6); z *= Math.exp(-dt * 6);
         if (Math.abs(face) < .02) settle();
@@ -270,7 +274,7 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
     if (w) { const stride = mix(.5, 1.1, pace); phase = (phase + step / stride) % 1; gait(stride); }
   }
   function settle() { mode = 'home'; picked = false; x = z = face = v = idle = 0; at.set(0, 0, 0); fig.position.set(0, 0, 0); fig.rotation.y = 0; }
-  function reset() { letGo(); picked = false; idle = 0; beat = 0; if (mode !== 'home') mode = 'leave'; }
+  function reset() { faceTo = null; spot = null; letGo(); picked = false; idle = 0; beat = 0; if (mode !== 'home') mode = 'leave'; }
 
   /* --- the walk cycle, worked out from where the feet are --- */
   const e = new THREE.Euler(), q = new THREE.Quaternion(), qi = new THREE.Quaternion(), p3 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), X = new THREE.Vector3(1, 0, 0);
@@ -324,6 +328,10 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
 
   return {
     before, after, reset, at, hint,
+    // face: turn to this world angle. place: [x, z, angle] in world coordinates to step onto, or null.
+    use(face, place = null) { if (mode === 'home' || mode === 'leave') { mode = 'free'; picked = false; } idle = 0; beat = 0; faceTo = face; spot = place; },
+    unuse() { faceTo = null; spot = null; },
+    get spot() { return !!spot; },
     get rest() { return (mode === 'free' || mode === 'back') && !picked; }, // stand relaxed instead of playing the room's scene
     get moving() { return v > .15; },
     get away() { return mode !== 'home'; },
