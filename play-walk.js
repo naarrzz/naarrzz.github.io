@@ -257,7 +257,10 @@ export function makeWalk({ fig, J, canvas, hint, isPhone }) {
       v += (want - v) * (1 - Math.exp(-dt * (want > v ? 7 : 10)));
       if (v < .01 && !want) v = 0;
       x += Math.sin(face) * v * dt; z += Math.cos(face) * v * dt;
-      if (!spot) { const o = pushOut(room, x * c - z * s, x * s + z * c); x = o.x * c + o.z * s; z = -o.x * s + o.z * c; }
+      if (!spot) { // a big push (a use ended with the figure inside a prop, like under the rack) slides out instead of jumping
+        const o = pushOut(room, x * c - z * s, x * s + z * c), nx = o.x * c + o.z * s, nz = -o.x * s + o.z * c, k = Math.hypot(nx - x, nz - z) > .06 ? 1 - Math.exp(-dt * 6) : 1;
+        x += (nx - x) * k; z += (nz - z) * k;
+      }
       if (mode === 'back' && !go) {
         x *= Math.exp(-dt * 6); z *= Math.exp(-dt * 6);
         if (Math.abs(face) < .02) settle();

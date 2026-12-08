@@ -2,7 +2,7 @@
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
 import { createPlay } from './play-pose.js?v=6';
-import { makeWalk, setSolid } from './play-walk.js?v=8';
+import { makeWalk, setSolid } from './play-walk.js?v=9';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -797,7 +797,7 @@ function makeStage() {
       label(text, x, y, z, { tone = 'ink', o = .85, parent = g, ...opts } = {}) { const s = makeLabel(text, opts); s.position.set(x, y, z); if (tone === 'acc') s.material.color.set(pal.acc); s.userData.e = R(s.material, o, tone === 'ink' ? 'ink' : 'raw'); parent.add(s); return s; },
       tick(fn) { ticks.push(fn); },
       // Something the figure can use with E. See USE below for the fields.
-      use(o) { const u = { r: 1.3, y: 1.1, dur: 1.4, speed: 3, on: false, k: 0, e: 99, n: 0, ...o }; uses.push(u); return u; },
+      use(o) { const u = { r: 1.3, y: 1.1, dur: 1.4, speed: 3, on: false, k: 0, e: 99, n: 0, out: -1, ...o }; uses.push(u); return u; },
       reg(e) { reg.push(e); },
     };
     const ground = w.M(new THREE.CircleGeometry(16, 56), 0, -.004, 0, w.mat(pal.floor, { rough: pal.floorRough ?? .85, metal: pal.floorMetal ?? 0, map: pal.floorTex || 'concrete', rep: pal.floorRep || 12, bump: pal.floorBump ?? .6 })); ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
@@ -995,6 +995,8 @@ function makeStage() {
     for (const z of [-1.9, -2.8]) w.B(1.65, .09, .09, 0, 2.35, z, steel);
     for (const x of [-.78, .78]) { w.B(.09, .09, .99, x, 2.35, -2.35, steel); w.B(.09, .09, .99, x, .05, -2.35, steel); w.B(.2, .06, .14, x, 1.4, -1.8, red); }
     for (let i = 0; i < 6; i++) w.C(.02, 1.5, 0, 2.35, -2.0 - i * .13, chrome, { axis: 'x', seg: 8 }); // pull-up bars
+    for (const x of [-.78, .78]) w.B(.07, .07, .44, x, 2.35, -1.68, steel); // arms that hold the front pull-up bar out past the barbell
+    w.C(.019, 1.72, 0, 2.35, -1.48, chrome, { axis: 'x', seg: 12 }); // the pull-up bar
     w.C(.016, 2.25, 0, 1.47, -1.8, chrome, { axis: 'x', seg: 12 });
     for (const s of [-1, 1]) { w.C(.3, .05, s * .98, 1.47, -1.8, red, { axis: 'x', seg: 32 }); w.C(.3, .05, s * 1.04, 1.47, -1.8, rubber, { axis: 'x', seg: 32 }); w.C(.19, .035, s * 1.095, 1.47, -1.8, w.mat(0x2f6fdf, { rough: .6 }), { axis: 'x', seg: 28 }); w.C(.035, .08, s * 1.14, 1.47, -1.8, chrome, { axis: 'x', seg: 12 }); }
     const bar = w.group(0, 1.47, -1.8);
@@ -1024,29 +1026,71 @@ function makeStage() {
       const y = .45 * Math.cos(th * D) + .44 * Math.cos(sh * D) - .89, z = .45 * Math.sin(th * D) + .44 * Math.sin(sh * D);
       return { h, s, c, th, sh, y, z };
     };
-    w.use({ label: 'Squat the bar', at: [0, -1.8], y: 1.47, r: .9, hold: true, when: free, spot: [0, -1.73, 0], stop: 'Rack the bar',
-      pose: (t, e) => {
-        const d = sqDepth(e), g = ease(clamp01(e / .6)), p = alive('relaxed', t), q = sqGeo(d);
-        p.y = q.y; p.z = q.z; p.hips = [q.h, 0, 0]; p.spine = [q.s, 0, 0]; p.chest = [q.c, 0, 0]; p.neck = [0, 0, 0]; p.head = [-30 * d, 0, 0];
+    // a two-bone arm solver: S shoulder, T where the hand goes, both in the figure's own frame (torso upright); the elbow goes toward pole, the palm faces palm
+    const aV = (x, y, z) => new THREE.Vector3(x, y, z), aQ = new THREE.Quaternion(), aE = new THREE.Euler(), aM = new THREE.Matrix4();
+    const armIK = (S, T, pole, palm) => {
+      const v = T.clone().sub(S), a = .3, b = .325, d = Math.max(.08, Math.min(v.length(), a + b - .002)), dir = v.normalize();
+      const A = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
+      const pp = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
+      const u = dir.clone().multiplyScalar(Math.cos(A)).addScaledVector(pp, Math.sin(A)), f = dir.clone().multiplyScalar(d).addScaledVector(u, -a).normalize();
+      const z = f.clone().addScaledVector(u, -f.dot(u)); if (z.lengthSq() < 1e-8) z.copy(pp); z.normalize();
+      const y = u.clone().negate(), x = aV(0, 0, 0).crossVectors(y, z), ang = Math.acos(Math.max(-1, Math.min(1, f.dot(u))));
+      aQ.setFromRotationMatrix(aM.makeBasis(x, y, z)); aE.setFromQuaternion(aQ, 'XYZ');
+      const zh = z.clone().multiplyScalar(Math.cos(ang)).addScaledVector(u, -Math.sin(ang));
+      return [[aE.x / D, aE.y / D, aE.z / D], [-ang / D, 0, 0], [0, Math.atan2(x.dot(palm), zh.dot(palm)) / D, 0]];
+    };
+    // the back squat: face the rack, dip under the bar, stand it up, walk back 3 steps, squat until E, then walk it back in and rack it
+    const SQ_Z = -1.88, WALK = .72, IN = 1.2, OUT = 1.65, REPS = IN + OUT + .2, LEAVE = 2.7;
+    const steps = (k, n = 3) => { const s = Math.min(n - 1e-6, Math.max(0, k * n)), i = Math.floor(s), f = s - i; return { back: (i + ease(f)) / n, leg: i % 2, lift: Math.sin(Math.PI * f) * (k > 0 && k < 1 ? 1 : 0) }; };
+    const sqState = u => { // depth d, walk-out distance back, the stepping leg, and whether the bar is on the back
+      const e = u.e, l = u.out;
+      let d = 0, back = 0, leg = 0, lift = 0, onBack = e > .85;
+      if (e < IN) d = .3 * (e < .35 ? ease(e / .35) : 1 - ease(clamp01((e - .6) / .55)));
+      else if (e < IN + OUT) { const s = steps((e - IN) / OUT); back = s.back; leg = s.leg; lift = s.lift; }
+      else { back = 1; d = e < REPS ? 0 : wave01(e - REPS, 3, .2); }
+      if (l >= 0) {
+        d *= 1 - ease(clamp01(l / .5)); // stand up from wherever the rep was
+        if (l > .5) { const s = steps(clamp01((l - .5) / OUT)); back = 1 - s.back; leg = s.leg; lift = s.lift; }
+        const r = l - .5 - OUT; if (r > 0) { d = .3 * Math.sin(Math.PI * clamp01(r / .5)); if (r > .25) onBack = false; }
+      }
+      return { d, back: back * WALK, leg, lift, onBack };
+    };
+    w.use({ label: 'Squat the bar', at: [-.5, -1.75], y: 1.5, r: 1.1, hold: true, outro: LEAVE, when: free, spot: [0, SQ_Z, Math.PI], stop: 'Rack the bar',
+      pose: (t, e, u) => {
+        const s = sqState(u), d = s.d, g = ease(clamp01(e / .5)), p = alive('relaxed', t), q = sqGeo(d);
+        p.y = q.y; p.z = q.z - s.back; p.hips = [q.h, 0, 0]; p.spine = [q.s, 0, 0]; p.chest = [q.c, 0, 0]; p.neck = [0, 0, 0]; p.head = [-30 * d, 0, 0];
         p.hpL = [q.th - q.h, 0, 14 * d]; p.hpR = [q.th - q.h, 0, -14 * d]; p.knL = p.knR = [q.sh - q.th, 0, 0]; p.anL = p.anR = [-q.sh, 0, 0];
+        if (s.lift) { const n = s.leg ? 'R' : 'L'; p['hp' + n] = [p['hp' + n][0] + 14 * s.lift, 0, p['hp' + n][2]]; p['kn' + n] = [p['kn' + n][0] + 38 * s.lift, 0, 0]; p.y += .015 * s.lift; } // stepping back: that foot lifts and swings behind
         p.shL = [15 * g, 0, 8 + 32 * g]; p.shR = [15 * g, 0, -8 - 32 * g]; p.elL = [0, 0, 119 * g]; p.elR = [0, 0, -119 * g];
         return p;
       },
-      anim: (k, u, t, dt) => { // the bar rides on the upper back, following the hips, back and chest of the squat
+      anim: (k, u, t, dt) => { // the bar rides on the upper back (the figure faces the rack, so behind it is +z here)
         let ty = 1.47, tz = -1.8;
-        if (u.on && u.e > .7) {
-          const d = sqDepth(u.e), q = sqGeo(d), lift = ease(clamp01((u.e - .7) / .4)), a1 = q.h * D, a2 = a1 + q.s * D, a3 = a2 + q.c * D;
-          const sy = 1 + q.y + .12 * Math.cos(a1) + .2 * Math.cos(a2) + .15 * Math.cos(a3), sz = q.z + .12 * Math.sin(a1) + .2 * Math.sin(a2) + .15 * Math.sin(a3);
-          ty = 1.47 + (sy + .04 - 1.47) * lift; tz = -1.8 + (sz - .08 + .07) * lift;
+        if (useCur === u) {
+          const s = sqState(u);
+          if (s.onBack) {
+            const q = sqGeo(s.d), a1 = q.h * D, a2 = a1 + q.s * D, a3 = a2 + q.c * D;
+            const sy = 1 + q.y + .12 * Math.cos(a1) + .2 * Math.cos(a2) + .15 * Math.cos(a3), sz = q.z - s.back + .12 * Math.sin(a1) + .2 * Math.sin(a2) + .15 * Math.sin(a3);
+            ty = sy + .04; tz = SQ_Z - sz + .08;
+          }
         }
-        const f = 1 - Math.exp(-dt * (reduceMotion ? 60 : 5.5));
+        const f = 1 - Math.exp(-dt * (reduceMotion ? 60 : 9));
         bar.position.y += (ty - bar.position.y) * f; bar.position.z += (tz - bar.position.z) * f;
       } });
-    w.use({ label: 'Do pull-ups', at: [0, -2.35], y: 2.35, r: 1.5, hold: true, when: free, spot: [0, -2.13, 0], stop: 'Drop down',
-      pose: (t, e) => { // hands stay on the bar: shoulders swing down to the sides as the elbows bend
-        const p = alive('relaxed', t), up = ease(clamp01(e / .5)), c = e < .9 ? 0 : wave01(e - .9, 2.8, .25), sh = 8 + (164 - 147 * c) * up, el = 162 * c;
-        p.y = up * (.26 + .57 * c); p.shL = [0, 0, sh]; p.shR = [0, 0, -sh]; p.elL = [0, 0, el]; p.elR = [0, 0, -el];
-        p.hpL = [-18 * up, 0, 4]; p.hpR = [-12 * up, 0, -4]; p.knL = [60 * up, 0, 0]; p.knR = [50 * up, 0, 0]; p.anL = p.anR = [20 * up, 0, 0]; p.head = [-8 * c, 0, 0];
+    // pull-ups on the front bar: the hands are solved onto the bar every frame, so they stay put while the body goes up and down
+    const PU_Y = 2.35, PU_Z = -1.48, PU_SPOT = -1.58, PU_HANG = PU_Y - .6 - 1.47;
+    w.use({ label: 'Do pull-ups', at: [.5, -1.6], y: 2.4, r: 1.1, hold: true, when: free, spot: [0, PU_SPOT, 0], stop: 'Drop down', outro: .6,
+      pose: (t, e, u) => {
+        const p = alive('relaxed', t), drop = u.out >= 0 ? ease(clamp01(u.out / .6)) : 0, up = ease(clamp01(e / .45)) * (1 - drop);
+        const c = e < .9 ? 0 : wave01(e - .9, 2.8, .25) * (1 - ease(clamp01((u.out >= 0 ? u.out : 0) / .3)));
+        p.y = up * (PU_HANG + .46 * c); p.z = -.03 * c; p.hips = p.spine = p.chest = [0, 0, 0]; p.neck = [-6 * c, 0, 0]; p.head = [-14 * c, 0, 0];
+        p.hpL = [-14 * up, 0, 4]; p.hpR = [-8 * up, 0, -4]; p.knL = [62 * up, 0, 0]; p.knR = [52 * up, 0, 0]; p.anL = p.anR = [20 * up, 0, 0]; // knees bent, feet off the floor
+        const reach = ease(clamp01(e / .3)) * (1 - drop);
+        for (const sd of [1, -1]) {
+          const n = sd > 0 ? 'L' : 'R', S = aV(sd * .245, 1.47 + p.y, p.z), bar = aV(sd * .4, PU_Y, PU_Z - PU_SPOT), down = aV(sd * .32, .9 + p.y, .05);
+          const a = armIK(S, down.lerp(bar, reach), aV(sd, -.2, .25), aV(0, 0, 1));
+          p['sh' + n] = a[0]; p['el' + n] = a[1]; p['wr' + n] = a[2];
+        }
         return p;
       } });
     // one arm of the bench press, solved so the forearm stays upright and the palm faces the feet. s: 1 left, -1 right; k: 0 top, 1 bottom
@@ -1897,7 +1941,7 @@ function makeStage() {
   const toRoom = (x, z) => { const r = STATES[stId].cam[0], c = Math.cos(r), s = Math.sin(r); return [x * c - z * s, x * s + z * c]; };
   function startUse(u) {
     if (u.run && u.run()) return;
-    if (useCur && useCur !== u && useCur.hold) useCur.on = false;
+    if (useCur && useCur !== u) { if (useCur.hold) useCur.on = false; useCur.out = -1; }
     if (!u.once) u.on = u.hold ? true : !u.on;
     u.e = 0; u.n++;
     if (play && play.held) play.release();
@@ -1911,8 +1955,12 @@ function makeStage() {
     walk.use(face, spot); useCur = u;
   }
   if (/[?&]debug\b/.test(location.search)) window.__use = () => ({ room: stId, at: toRoom(fig.position.x, fig.position.z).map(v => +v.toFixed(2)), near: useNear && useText, cur: useCur && useCur.label, carry, floorOn, act, away: walk.away, uses: (worlds[stId] || { uses: [] }).uses.map(u => [u.label, u.at, u.on]) }); // ?debug, for testing
-  if (/[?&]debug\b/.test(location.search)) { window.__go = (x, z) => { const p = toWorld(x, z); walk.use(0, [p[0], p[1], 0]); }; window.__stop = () => walk.unuse(); window.__start = i => startUse(worlds[stId].uses[i]); window.__end = () => endUse(); }
-  function endUse() { if (!useCur) return; if (useCur.hold) useCur.on = false; useCur = null; walk.unuse(); }
+  if (/[?&]debug\b/.test(location.search)) { window.__go = (x, z) => { const p = toWorld(x, z); walk.use(0, [p[0], p[1], 0]); }; window.__stop = () => walk.unuse(); window.__start = i => startUse(worlds[stId].uses[i]); window.__end = () => endUse(); window.__J = J; }
+  function endUse(force) { // a hold use with outro plays it out first (say, walking the bar back to the rack); force, or a second E, ends it now
+    if (!useCur) return; const u = useCur;
+    if (u.outro && !force && u.out < 0) { u.on = false; u.out = 0; return; }
+    if (u.hold) u.on = false; u.out = -1; useCur = null; walk.unuse();
+  }
 
   function enter(id) {
     if (play) play.release(); // a page change goes back to the normal pose cycle
@@ -2064,7 +2112,7 @@ function makeStage() {
     const rest = walk.rest; // walked off somewhere: the room's own scene waits until the figure is back
     // gym: bells live in the figure's hands (carry) or on the floor. Walk up to the rack and it takes them and curls a few reps;
     // picking a pose makes it put them down first; walking up to the ones on the floor, it squats and picks them up again.
-    if (stId !== lastId) { lastId = stId; carry = true; floorOn = false; act = null; rackT = pickT = 0; endUse(); }
+    if (stId !== lastId) { lastId = stId; carry = true; floorOn = false; act = null; rackT = pickT = 0; endUse(true); }
     { const away = walk.away; if (wasAway && !away) { carry = true; floorOn = false; act = null; } wasAway = away; } // back home: the room's own scene, bells in hand
     const isGym = stId === 'flex';
     let atRack = false, nearFloor = false;
@@ -2098,7 +2146,7 @@ function makeStage() {
       useNear = useNear || back;
     }
     if (useWant) { useWant = false; if (useCur && useCur.hold) endUse(); else if (useNear) startUse(useNear); }
-    if (useCur && (play.held || act || (walk.moving && !walk.spot && useCur.e > .35) || (!useCur.hold && useCur.e > useCur.dur))) endUse();
+    if (useCur && (play.held || act || (walk.moving && !walk.spot && useCur.e > .35) || (!useCur.hold && useCur.e > useCur.dur) || (useCur.out >= 0 && useCur.out > useCur.outro))) endUse(true);
     let squat = 0;
     if (act) {
       actT += dt; const u = Math.min(1, actT / ACT_LEN); squat = Math.pow(Math.sin(Math.PI * u), .7);
@@ -2192,7 +2240,7 @@ function makeStage() {
       w.g.position.y = (1 - w.k) * -.7;
       clearView(w, cam.base - STATES[id].cam[0], cd);
       if (!reduceMotion) for (const fn of w.ticks) fn(tAll, dt);
-      for (const u of w.uses) { u.e += dt; u.k += ((u.on ? 1 : 0) - u.k) * (reduceMotion ? 1 : 1 - Math.exp(-dt * u.speed)); if (u.anim) u.anim(u.k, u, tAll, dt); }
+      for (const u of w.uses) { u.e += dt; if (u.out >= 0) u.out += dt; u.k += ((u.on ? 1 : 0) - u.k) * (reduceMotion ? 1 : 1 - Math.exp(-dt * u.speed)); if (u.anim) u.anim(u.k, u, tAll, dt); }
       const fading = w.k < .97;
       for (const e of w.reg) {
         if (e.tone === 'solid' || e.tone === 'lit') { if (e.m.transparent !== fading) { e.m.transparent = fading; e.m.needsUpdate = true; } e.m.opacity = fading ? w.k : 1; }
