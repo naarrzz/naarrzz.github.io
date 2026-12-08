@@ -1055,7 +1055,7 @@ function makeStage() {
       }
       return { d, back: back * WALK, leg, lift, onBack };
     };
-    w.use({ label: 'Squat the bar', at: [-.5, -1.75], y: 1.5, r: 1.1, hold: true, outro: LEAVE, when: free, spot: [0, SQ_Z, Math.PI], stop: 'Rack the bar',
+    w.use({ label: 'Squat the bar', at: [-.5, -1.75], y: 1.5, r: 1.1, hold: true, outro: LEAVE, freeHands: true, spot: [0, SQ_Z, Math.PI], stop: 'Rack the bar',
       pose: (t, e, u) => {
         const s = sqState(u), d = s.d, g = ease(clamp01(e / .5)), p = alive('relaxed', t), q = sqGeo(d);
         p.y = q.y; p.z = q.z - s.back; p.hips = [q.h, 0, 0]; p.spine = [q.s, 0, 0]; p.chest = [q.c, 0, 0]; p.neck = [0, 0, 0]; p.head = [-30 * d, 0, 0];
@@ -1079,7 +1079,7 @@ function makeStage() {
       } });
     // pull-ups on the front bar: the hands are solved onto the bar every frame, so they stay put while the body goes up and down
     const PU_Y = 2.35, PU_Z = -1.48, PU_SPOT = -1.58, PU_HANG = PU_Y - .6 - 1.47;
-    w.use({ label: 'Do pull-ups', at: [.5, -1.6], y: 2.4, r: 1.1, hold: true, when: free, spot: [0, PU_SPOT, 0], stop: 'Drop down', outro: .6,
+    w.use({ label: 'Do pull-ups', at: [.5, -1.6], y: 2.4, r: 1.1, hold: true, freeHands: true, spot: [0, PU_SPOT, 0], stop: 'Drop down', outro: .6,
       pose: (t, e, u) => {
         const p = alive('relaxed', t), drop = u.out >= 0 ? ease(clamp01(u.out / .6)) : 0, up = ease(clamp01(e / .45)) * (1 - drop);
         const c = e < .9 ? 0 : wave01(e - .9, 2.8, .25) * (1 - ease(clamp01((u.out >= 0 ? u.out : 0) / .3)));
@@ -1116,20 +1116,20 @@ function makeStage() {
       pose: t => { const p = lie(t, 0); p.shL = [-15, 0, 30]; p.shR = [-15, 0, -30]; p.elL = p.elR = [-70, 0, 0]; return p; } });
     // the top plate on the near horn comes off and goes back
     const plate = treePlates[6];
-    w.use({ label: 'Lift a plate off', at: [3.5, -3.0], y: .94, r: 1, once: true, when: free, dur: 2.6,
+    w.use({ label: 'Lift a plate off', at: [3.5, -3.0], y: .94, r: 1, once: true, freeHands: true, dur: 2.6,
       pose: (t, e) => bothPose(t, swing(e, 2.6), .95),
       anim: (k, u) => { const s = swing(u.e, 2.6); plate.position.x = 3.42 - .17 * s; plate.position.y = .94 + .05 * s; plate.rotation.y = .12 * Math.sin(u.e * 5) * s; } });
     // kettlebells: squat, lift it to the hips, set it back down
     const dip = e => e < .7 ? ease(e / .7) : e < .9 ? 1 : e < 1.6 ? 1 - ease((e - .9) / .7) : e < 2 ? 0 : e < 2.6 ? ease((e - 2) / .6) : 1 - ease(clamp01((e - 2.6) / .6));
     kbs.forEach(([ball, hnd], i) => {
       const [x, z, r] = [[-1.9, -3.2, .16], [-1.55, -3.3, .13]][i], lift = .85 - r * 1.75;
-      w.use({ label: 'Lift the kettlebell', at: [x, z], y: .3, r: .8, once: true, when: free, dur: 3.2, spot: [x, z + .27, Math.PI],
+      w.use({ label: 'Lift the kettlebell', at: [x, z], y: .3, r: .8, once: true, freeHands: true, dur: 3.2, spot: [x, z + .27, Math.PI],
         pose: (t, e) => { const d = dip(e), p = squatPose(d, t); p.shL = [-40 * d - 25 * (1 - d), 0, -8]; p.shR = [-40 * d - 25 * (1 - d), 0, 8]; return p; },
         anim: (k, u) => { const up = u.e > .9 && u.e < 2.6 ? 1 - dip(u.e) : 0; ball.position.y = r + lift * up; hnd.position.y = r * 1.75 + lift * up; } });
     });
     // the water bottle: crouch, bring it up, drink, put it back
     const sip = e => e < .7 ? 0 : e < 1.3 ? ease((e - .7) / .6) : e < 2.4 ? 1 : 1 - ease(clamp01((e - 2.4) / .7));
-    w.use({ label: 'Drink some water', at: [2.2, -1.3], y: .25, r: .7, once: true, when: free, dur: 3.3, spot: [2.2, -1.08, Math.PI],
+    w.use({ label: 'Drink some water', at: [2.2, -1.3], y: .25, r: .7, once: true, freeHands: true, dur: 3.3, spot: [2.2, -1.08, Math.PI],
       pose: (t, e) => {
         if (e < .7 || (e > 2.4 && e < 3.1)) return reachPose(t, e < .7 ? ease(clamp01(e / .5)) : 1, .25);
         const p = alive('relaxed', t); if (e >= 3.1) return p;
@@ -1939,7 +1939,9 @@ function makeStage() {
   // room coordinates <-> world coordinates for the room on screen
   const toWorld = (x, z) => { const r = STATES[stId].cam[0], c = Math.cos(r), s = Math.sin(r); return [x * c + z * s, -x * s + z * c]; };
   const toRoom = (x, z) => { const r = STATES[stId].cam[0], c = Math.cos(r), s = Math.sin(r); return [x * c - z * s, x * s + z * c]; };
+  let useNext = null; // a use waiting for the dumbbells to go down first
   function startUse(u) {
+    if (u.freeHands && carry && stId === 'flex') { if (play && play.held) play.release(); act = 'drop'; actT = 0; useNext = u; return; } // freeHands: put the bells down, then do it
     if (u.run && u.run()) return;
     if (useCur && useCur !== u) { if (useCur.hold) useCur.on = false; useCur.out = -1; }
     if (!u.once) u.on = u.hold ? true : !u.on;
@@ -2118,7 +2120,8 @@ function makeStage() {
     let atRack = false, nearFloor = false;
     if (isGym && !play.held) {
       const ry = STATES.flex.cam[0], rc = Math.cos(ry), rs = Math.sin(ry), fx = fig.position.x, fz = fig.position.z;
-      atRack = rest && !useCur && Math.hypot(fx * rc - fz * rs - RACK[0], fx * rs + fz * rc - RACK[1]) < 1.65;
+      const rx = fx * rc - fz * rs, rz = fx * rs + fz * rc, rd = Math.hypot(rx - RACK[0], rz - RACK[1]);
+      atRack = rest && !useCur && rd < 1.65 && !worlds.flex.uses.some(u => !u.fallback && u !== bellPick && Math.hypot(rx - u.at[0], rz - u.at[1]) < Math.min(u.r, rd)); // only when the rack is the nearest thing, so the kettlebells and the rest stay reachable
       const fd = Math.hypot(fx - floorAt[0], fz - floorAt[1]);
       if (fd > 1.1 || walk.moving) armed = true; // any step after putting them down: walking onto them (or stopping right on them) picks them up
       nearFloor = floorOn && !carry && armed && fd < .75 && walk.away && !useCur;
@@ -2159,8 +2162,9 @@ function makeStage() {
         } else { carry = true; floorOn = false; }
         act = 'done';
       }
-      if (u >= 1) { act = null; pickT = 0; }
+      if (u >= 1) { act = null; pickT = 0; if (useNext) { const n = useNext; useNext = null; startUse(n); } }
     }
+    if (useNext && (walk.moving || stId !== 'flex')) useNext = null;
     floorBellG.visible = floorOn && isGym;
     const usePose = u => u.pose ? u.pose(t, u.e, u) : reachPose(t, u.hold ? ease(clamp01(u.e / .5)) : swing(u.e, u.dur), u.y);
     const held = play.held, p = act ? squatPose(squat, t) : held ? alive(held, t) : dbgPose && POSE[dbgPose] ? alive(dbgPose, t) : useCur ? usePose(useCur) : atRack ? rackPose(rackT, t) : rest ? alive('relaxed', t) : st.pose(t);
