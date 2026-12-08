@@ -1167,8 +1167,9 @@ function makeStage() {
     for (const x of [-2.4, 0, 2.4]) w.B(1.2, .03, .14, x, 3.4, -1.6, w.mat(0xdfeaff, { glow: 1.1 }));
     // monitor wall: two live feeds, a status strip
     const wall = w.group(-.1, 1.85, -3.45); wall.scale.setScalar(.78); w.B(3.2, 1.6, .06, 0, 0, 0, dark, wall);
+    const feeds = [];
     [[-.78, 'CAM-01 · Wi-Fi'], [.78, 'CAM-02 · wired CCTV']].forEach(([x, name], i) => {
-      w.B(1.46, .98, .01, x, .18, .035, w.mat(0x1e3a30, { glow: .35 }), wall);
+      feeds[i] = w.B(1.46, .98, .01, x, .18, .035, w.mat(0x1e3a30, { glow: .35 }), wall);
       for (let k = 0; k < 4; k++) w.B(.25 + rnd(k, i + 2) * .5, .18, .006, x - .4 + rnd(k, i + 5) * .6, .02 + k * .1, .042, w.mat(0x4f8a6c, { glow: .5 }), wall);
       const rec = w.S(.025, x + .62, .58, .045, w.mat(0xff453a, { glow: 2 }), wall); w.tick(t => { rec.visible = (t * 1.2 + i) % 1 < .6; });
       w.label(name, x - .66, .55, .045, { size: .045, parent: wall, tone: 'raw' });
@@ -1178,7 +1179,7 @@ function makeStage() {
     w.tick(t => { strip.scale.y = .2 * (1 + Math.max(0, Math.sin(t * 3)) * .25); });
     // two cameras on the side walls
     const cam = (x, z, ry) => { const g = w.group(x, 2.6, z, w.g, ry); w.B(.08, .3, .08, 0, .15, 0, steel, g); w.B(.42, .18, .2, 0, 0, .15, white, g); w.C(.07, .06, 0, 0, .27, dark, { parent: g, axis: 'x', seg: 16 }); w.S(.018, .16, .06, .26, w.mat(0x30d158, { glow: 2 }), g); return g; };
-    cam(-3.0, -2.2, .7); cam(3.0, -2.4, -.7);
+    const camL = cam(-3.0, -2.2, .7), camR = cam(3.0, -2.4, -.7);
     // the Pi gateway on a small rack shelf
     const pi = w.group(2.0, 0, -1.2, w.g, -.4);
     w.B(.9, .05, .5, 0, .9, 0, w.mat(0x3a3d47, { rough: .5, metal: .4 }), pi); for (const x of [-.4, .4]) w.B(.05, .9, .05, x, .45, 0, steel, pi);
@@ -1195,6 +1196,49 @@ function makeStage() {
     for (let i = 0; i < 3; i++) { const p = w.S(.03, 0, 0, 0, w.mat(0x30d158, { glow: 2 })); w.tick(t => { p.position.lerpVectors(camP, piP, (t * .3 + i / 3) % 1); }); }
     w.line([camP, piP], w.lineMat(0x30d158, .2));
     drift(w, [['A1 port scan → Suricata', -2.0, 2.9, -1.6, { size: .07 }], ['Isolation Forest · risk 87', 1.4, 3.0, -2.2, { size: .07, tone: 'acc' }], ['block by MAC, not the camera', .1, 3.45, -3.2, { size: .08 }]], 1.0);
+    // E: replay the attack on a feed (it goes red, then green with BLOCKED), wave at a camera (it pans to you), ban the attacker on the Pi, lower or raise the shield
+    const feedOff = new THREE.Color(0x1e3a30), feedRed = new THREE.Color(0x8a1a1a), feedOk = new THREE.Color(0x1f8a46);
+    feeds.forEach((f, i) => { f.material = w.mat(0x1e3a31 + i, { glow: .35 }); });
+    const blocked = w.label('BLOCKED', .78, .18, .05, { size: .12, parent: wall, tone: 'raw', sans: true, weight: 700 }); blocked.material.color.set(0x30d158); blocked.userData.e.mul = 0;
+    const bsx = blocked.scale.x, bsy = blocked.scale.y;
+    w.use({ label: 'Replay the attack', at: [-.1, -3.45], y: 1.85, r: 1.6, once: true, dur: 1.6,
+      pose: (t, e) => reachPose(t, swing(e, 1.6), 1.75),
+      anim: (k, u) => {
+        const e = u.n ? u.e : 99, i = (u.n + 1) % 2, m = feeds[i].material, o = feeds[1 - i].material;
+        o.color.copy(feedOff); o.emissive.copy(feedOff); o.emissiveIntensity = .35;
+        let gl = .35;
+        if (e < .3) { m.color.copy(feedOff); gl = Math.sin(e * 70) > 0 ? .9 : .1; }
+        else if (e < 1.7) { m.color.lerpColors(feedOff, feedRed, ease(clamp01((e - .3) / .25))); gl = .5 + .5 * (.6 + .4 * Math.sin(e * 14)); }
+        else if (e < 2.1) { m.color.lerpColors(feedRed, feedOk, ease((e - 1.7) / .4)); gl = .8; }
+        else if (e < 3.8) { m.color.copy(feedOk); gl = .8; }
+        else if (e < 4.6) { m.color.lerpColors(feedOk, feedOff, ease((e - 3.8) / .8)); gl = .8 - .45 * ease((e - 3.8) / .8); }
+        else m.color.copy(feedOff);
+        m.emissive.copy(m.color); m.emissiveIntensity = gl;
+        const b = e < 1.9 || e > 4.4 ? 0 : Math.min(ease(clamp01((e - 1.9) / .2)), 1 - ease(clamp01((e - 4.0) / .4))), pop = 1 + .3 * (1 - ease(clamp01((e - 1.9) / .3)));
+        blocked.userData.e.mul = b; blocked.position.x = i ? .78 : -.78; blocked.scale.set(bsx * pop, bsy * pop, 1);
+      } });
+    [[camL, -3.0, -2.2, .7, [-2.6, -1.0]], [camR, 3.0, -2.4, -.7, [2.1, -2.2]]].forEach(([c, x, z, ry, s]) => {
+      c.rotation.order = 'YXZ';
+      const yaw = Math.atan2(s[0] - x, s[1] - z), pitch = Math.min(.6, Math.atan2(2.6 - 1.4, Math.hypot(s[0] - x, s[1] - z)));
+      w.use({ label: ['Wave at the camera', 'Reset the camera'], at: [x, z], y: 2.6, r: 1.4, spot: [s[0], s[1]], dur: 1.8, speed: 1.8,
+        pose: (t, e, u) => u.on ? alive('wave', t) : reachPose(t, swing(e, 1.8), 2.3),
+        anim: k => { c.rotation.y = ry + (yaw - ry) * k; c.rotation.x = pitch * k; } });
+    });
+    const btn = w.B(.035, .012, .035, .1, .991, .09, w.mat(0xd8dade, { rough: .4 }), pi);
+    const alarm = w.S(.016, -.1, .99, .1, w.mat(0xff453b, { glow: 2.4 }), pi); alarm.visible = false;
+    const ban = w.label('Blocked · MAC banned', 0, 1.3, 0, { size: .07, parent: pi, tone: 'raw' }); ban.material.color.set(0xff6a60); ban.userData.e.mul = 0;
+    w.use({ label: 'Ban the attacker', at: [2.0, -1.2], y: 1.0, r: 1.0, once: true, dur: 1.2,
+      anim: (k, u) => {
+        const e = u.n ? u.e : 99, on = e > .6 && e < 3;
+        btn.position.y = .991 - .007 * clamp01(1 - Math.abs(e - .62) / .18);
+        alarm.visible = on && (e * 8) % 1 < .5;
+        if (on) led.visible = (e * 10) % 1 < .5;
+        ban.userData.e.mul = e < .7 || e > 3.8 ? 0 : Math.min(ease(clamp01((e - .7) / .25)), 1 - ease(clamp01((e - 3.3) / .5)));
+        ban.position.y = 1.2 + .25 * ease(clamp01((e - .7) / .6));
+      } });
+    w.use({ label: ['Lower the shield', 'Raise the shield'], at: [-1.9, -.9], y: 1.3, r: 1.2, dur: 1.5, speed: 1.6,
+      pose: (t, e, u) => bothPose(t, swing(e, 1.5), u.on ? .9 : 1.7),
+      anim: (k, u, t) => { const b = 1 + Math.sin(t * 2.4) * .03; shield.scale.set(b, b * (1 - .96 * k), 1); shield.position.y = 1.3 - 1.1 * b * .96 * k; } });
   });
 
   // 7. Experience: cloud work. The servers are VMs in the cloud, so the job is a laptop, a standing desk and a status wall.
@@ -1205,11 +1249,13 @@ function makeStage() {
     // status wall: one tile per VM, a few being patched
     const wall = w.group(0, 2.0, -3.46); w.B(3.5, 1.7, .06, 0, 0, 0, dark, wall); w.B(3.38, 1.58, .01, 0, 0, .035, w.mat(0x0c1118, { rough: .35 }), wall);
     const ok = w.mat(0x30d158, { glow: 1.6 }), warn = w.mat(0xffb020, { glow: 1.8 }), tile = w.mat(0x18222f, { rough: .5 });
+    const flips = []; // the tiles being patched: [led, progress bar]
     for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) {
       const x = -1.38 + c * .46, y = .5 - r * .36, n = r * 7 + c, patching = n % 6 === 2;
       w.B(.4, .3, .008, x, y, .045, tile, wall); w.B(.24, .02, .004, x - .04, y + .08, .052, w.mat(0x5c6b80, { rough: .6 }), wall); w.B(.16, .02, .004, x - .08, y + .03, .052, w.mat(0x3d4a5c, { rough: .6 }), wall);
       const led = w.S(.022, x + .14, y - .09, .055, patching ? warn : ok, wall);
       if (patching) { const bar = w.B(.3, .022, .004, x, y - .09, .052, w.mat(0x5ac8fa, { glow: 1.6 }), wall); w.tick(t => { const k = ((t * .22 + n * .13) % 1); bar.scale.x = Math.max(.02, .3 * k); bar.position.x = x - .15 + .15 * k - .03; led.visible = Math.sin(t * 6 + n) > 0; }); }
+      if (patching) flips.push([led, wall.children[wall.children.length - 1]]);
     }
     w.label('cloud VMs · patch window', -1.05, 1.0, .06, { size: .07, parent: wall, tone: 'raw' });
     // clouds, each holding a few VMs, linked down to the laptop
@@ -1229,13 +1275,53 @@ function makeStage() {
     w.B(.34, .016, .23, 0, 1.048, .58, alu, front);
     const lid = w.group(0, 1.056, .695, front); lid.rotation.x = .32; w.B(.34, .22, .01, 0, .11, 0, alu, lid); const scr = w.B(.31, .19, .004, 0, .112, -.008, w.mat(0x0d2a1a, { glow: 1.2 }), lid);
     for (let i = 0; i < 6; i++) w.B(.07 + rnd(i, 7) * .16, .011, .003, -.13 + (.04 + rnd(i, 7) * .08), .185 - i * .028, -.012, w.mat(0x4dff9a, { glow: 2 }), lid);
-    w.C(.035, .08, .45, 1.08, .52, w.mat(0xf4f1ea, { rough: .5 }), { parent: front });
+    const mug = w.C(.035, .08, .45, 1.08, .52, w.mat(0xf4f1ea, { rough: .5 }), { parent: front });
     const mon = w.group(-.4, 1.04, .82, front); mon.rotation.y = .5; w.C(.012, .2, 0, .1, 0, steel, { parent: mon, seg: 8 }); w.C(.09, .012, 0, .006, 0, steel, { parent: mon, seg: 16 }); w.B(.5, .3, .02, 0, .33, 0, dark, mon); w.B(.46, .26, .004, 0, .33, -.013, w.mat(0x101a2a, { glow: .9 }), mon);
     [.5, .8, .35, .65].forEach((h, i) => w.B(.06, .16 * h, .003, -.15 + i * .1, .25 + .08 * h, -.017, w.mat(i === 2 ? 0xffb020 : 0x5ac8fa, { glow: 1.6 }), mon));
     // a padlock
-    const lock = w.group(1.25, 2.5, -1.6); w.B(.34, .28, .1, 0, 0, 0, w.mat(0xd9a93a, { rough: .3, metal: 1 }), lock); w.M(new THREE.TorusGeometry(.11, .028, 8, 20, Math.PI), 0, .14, 0, w.mat(0xc4c7cf, { rough: .25, metal: 1 }), lock); w.C(.03, .02, 0, -.02, .055, 0x15161a, { axis: 'z', parent: lock });
+    const lock = w.group(1.25, 2.5, -1.6); w.B(.34, .28, .1, 0, 0, 0, w.mat(0xd9a93a, { rough: .3, metal: 1 }), lock); const shackle = w.M(new THREE.TorusGeometry(.11, .028, 8, 20, Math.PI), 0, .14, 0, w.mat(0xc4c7cf, { rough: .25, metal: 1 }), lock); w.C(.03, .02, 0, -.02, .055, 0x15161a, { axis: 'z', parent: lock });
     w.tick(t => { lock.rotation.y = Math.sin(t * .6) * .6; lock.position.y = 2.5 + Math.sin(t * .8) * .05; });
     drift(w, [['$ sudo dnf update --security\n  15 / 15 findings fixed', -1.6, 1.5, -1.6, { size: .07 }], ['ticket · closed complete', 1.5, 1.6, -1.8, { size: .075, tone: 'acc' }], ['BEGIN TRAN  -- dry run\nROLLBACK    -- 0 conflicts', .2, 3.0, -3.2, { size: .07 }]], 1.0);
+    // E: the laptop (type, then close it, open it again), the second screen, a sip of coffee, the padlock, the status wall
+    // the desk sits in `front`, turned by fr inside the room, so its local spots are turned into room coordinates
+    const fr = -STATES.experience.cam[0], inRoom = (x, z) => [x * Math.cos(fr) + z * Math.sin(fr), -x * Math.sin(fr) + z * Math.cos(fr)];
+    const mixJ = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const code = lid.children.slice(2), codeMat = code[0].material, scrMat = scr.material, monScr = mon.children[3], monBars = mon.children.slice(4);
+    let typed = false, ph = 0;
+    const desk = inRoom(0, .5), atDesk = [...inRoom(0, -.02), fr];
+    const lidU = w.use({ label: ['Close the laptop', 'Open the laptop'], at: desk, y: 1.06, r: .6, spot: atDesk, dur: 1.3, speed: 2.2,
+      when: () => lidU.on || typed, run: () => { if (lidU.on) typed = false; },
+      pose: (t, e) => reachPose(t, swing(e, 1.3), 1.2),
+      anim: k => {
+        lid.rotation.x = .32 - 1.85 * k;
+        scrMat.emissiveIntensity = (1.2 + 1.0 * typeU.k) * (1 - .95 * k); codeMat.emissiveIntensity = (1.5 + .8 * typeU.k) * (1 - .95 * k);
+      } });
+    const typeU = w.use({ label: 'Type at the laptop', stop: 'Stop typing', hold: true, at: desk, y: 1.06, r: .6, spot: atDesk,
+      when: () => !lidU.on && !typed && lidU.k < .1, run: () => { typed = true; },
+      pose: t => alive('typing', t),
+      anim: (k, u, t, dt) => { if (k < .01) return; ph += dt * k * 2.4; for (let i = 0; i < code.length; i++) code[i].position.y = .185 - ((i + ph) % code.length) * .028; } });
+    w.use({ label: ['Turn off the monitor', 'Turn on the monitor'], at: inRoom(-.4, .82), y: 1.37, r: 1.0, dur: 1.2,
+      anim: k => { monScr.material.emissiveIntensity = .9 * (1 - k); for (const b of monBars) b.visible = k < .5; } });
+    const mugHome = mug.position.clone(), mugLip = new THREE.Vector3(.29, 1.52, .17);
+    const sipLift = e => ease(clamp01((e - .5) / .45)) * (1 - ease(clamp01((e - 1.75) / .45)));
+    w.use({ label: 'Sip the coffee', at: inRoom(.45, .52), y: 1.1, r: .9, spot: [...inRoom(.4, -.02), fr], once: true, dur: 2.6,
+      pose: (t, e) => {
+        const p = reachPose(t, ease(clamp01(e / .5)) * (1 - ease(clamp01((e - 2.1) / .5))), 1.1), lift = sipLift(e);
+        if (lift > 0) { p.shR = mixJ(p.shR, [-58, 16, -14], lift); p.elR = mixJ(p.elR, [-128, 0, 0], lift); p.head = mixJ(p.head, [-14, 0, 0], ease(clamp01((e - .95) / .3)) * lift); }
+        return p;
+      },
+      anim: (k, u) => { const lift = sipLift(u.e); mug.position.lerpVectors(mugHome, mugLip, lift); mug.rotation.x = -.7 * ease(clamp01((u.e - .95) / .3)) * lift; } });
+    w.use({ label: ['Unlock the padlock', 'Lock the padlock'], at: [1.25, -1.6], y: 2.5, r: 1.1, dur: 1.4, speed: 2.4,
+      pose: (t, e) => reachPose(t, swing(e, 1.4), 2.3),
+      anim: k => { const a = 1.5 * ease(clamp01(k * 2 - 1)); shackle.rotation.y = a; shackle.position.set(-.11 + .11 * Math.cos(a), .14 + .08 * ease(clamp01(k * 2)), -.11 * Math.sin(a)); } });
+    let fixed = 0;
+    const statusU = w.use({ label: 'Finish a patch', at: [0, -3.46], y: 2.0, r: 1.8, once: true, dur: 1.2,
+      run: () => { fixed = fixed >= flips.length ? 0 : fixed + 1; },
+      anim: (k, u) => {
+        const done = fixed - (u.e < .5 ? 1 : 0);
+        for (let i = 0; i < flips.length; i++) { const [led, bar] = flips[i]; if (i < done) { led.material = ok; led.visible = true; bar.visible = false; } else { led.material = warn; bar.visible = true; } }
+        statusU.label = fixed >= flips.length ? 'Start a new patch window' : 'Finish a patch';
+      } });
   });
 
   // 8. Contact: a quiet room, a door left open, paper planes going out.
@@ -1250,6 +1336,50 @@ function makeStage() {
     const pm = w.mat(0xf4f1ea, { rough: .8 }); pm.side = THREE.DoubleSide;
     for (let i = 0; i < 4; i++) { const p = w.M(pg, 0, 0, 0, pm); w.tick(t => { const a = t * (.5 + i * .08) + i * 1.6, r = 1.9 + i * .25; p.position.set(Math.cos(a) * r, 1.5 + i * .3 + Math.sin(t * 1.3 + i) * .15, Math.sin(a) * r * .7 - .9); p.rotation.set(Math.sin(t * 1.3 + i) * .2, -a, .35); }); }
     [['narzangelo.com', '#111111'], ['LinkedIn', '#0A66C2'], ['Email', '#D93D1A'], ['Open to work', '#248A3D']].forEach(([txt, bg], i) => { const s = w.label(txt, -1.5 + i * 1.0, 2.75 + (i % 2) * .22, -3.2, { bg, sans: true, weight: 700, size: .075, tone: 'raw', o: .95 }); w.tick(t => { s.position.y = 2.75 + (i % 2) * .22 + Math.sin(t * .8 + i) * .04; }); });
+    const links = w.g.children.slice(-4);
+    // E: close or open the door on its hinge, throw a paper plane out the door, wave at the links
+    const doorGlow = door.children[0].material;
+    w.use({ label: ['Close the door', 'Open the door'], at: [0, -3.28], y: 1.2, r: 1.6, spot: [-.75, -2.75], dur: 1.8, speed: 1.4,
+      pose: (t, e) => reachPose(t, swing(e, 1.8), 1.05),
+      anim: k => { leaf.rotation.y = -1.1 - (Math.PI - 1.1) * k; lf.scale.x = 1 + .1 * k; lf.position.x = .5 + .05 * k; doorGlow.emissiveIntensity = 1.4 * (1 - .8 * k); spill.scale.x = Math.max(.001, 1 - k); spill.visible = k < .98; } });
+    // a stack of paper on the floor with one plane folded on top
+    const stack = w.B(.22, .03, .3, -1.1, .015, -1.5, w.mat(0xfbf8f1, { rough: .85 })); stack.rotation.y = 2.6;
+    const toss = w.M(pg, -1.1, .09, -1.5, pm); toss.rotation.order = 'YXZ'; toss.rotation.y = 2.6;
+    const rest = new THREE.Vector3(-1.1, .09, -1.5), hand = new THREE.Vector3(-1.14, 1.8, -1.04), ctrl = new THREE.Vector3(-.4, 2.9, -2.4), gone = new THREE.Vector3(.05, 1.7, -3.15), q0 = new THREE.Vector3(), q1 = new THREE.Vector3();
+    const mixJ = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    w.use({ label: 'Throw a paper plane', at: [-1.1, -1.5], y: .4, r: 1.0, spot: [-1.3, -1.2, 2.6], once: true, dur: 2.0,
+      pose: (t, e) => {
+        if (e < 1.15) return reachPose(t, e < .55 ? ease(e / .55) : 1, e < .55 ? .15 : .15 + 1.6 * ease((e - .55) / .6));
+        const p = alive('relaxed', t), up = reachPose(t, 1, 1.75), cock = ease(clamp01((e - 1.15) / .2)), fling = ease(clamp01((e - 1.35) / .18)), back = ease(clamp01((e - 1.6) / .4));
+        p.shR = mixJ(mixJ(mixJ(up.shR, [-165, 0, -14], cock), [-72, 0, -10], fling), p.shR, back);
+        p.elR = mixJ(mixJ(mixJ(up.elR, [-100, 0, 0], cock), [-6, 0, 0], fling), p.elR, back);
+        p.chest = mixJ(p.chest, [6, -14 + 26 * fling, 0], cock * (1 - back));
+        return p;
+      },
+      anim: (k, u) => {
+        const e = u.n ? u.e : 99;
+        let s = 1;
+        if (e < .55 || e > 4.7) { toss.position.copy(rest); toss.rotation.set(0, 2.6, 0); }
+        else if (e < 1.35) { toss.position.lerpVectors(rest, hand, ease(clamp01((e - .55) / .6))); toss.rotation.set(-.3 * ease(clamp01((e - .55) / .6)), 2.6, 0); }
+        else if (e < 3.6) {
+          const f = (e - 1.35) / 2.25, g = 1 - f;
+          toss.position.set(g * g * hand.x + 2 * g * f * ctrl.x + f * f * gone.x, g * g * hand.y + 2 * g * f * ctrl.y + f * f * gone.y, g * g * hand.z + 2 * g * f * ctrl.z + f * f * gone.z);
+          q0.subVectors(ctrl, hand).multiplyScalar(g); q1.subVectors(gone, ctrl).multiplyScalar(f); q0.add(q1);
+          toss.rotation.set(-Math.atan2(q0.y, Math.hypot(q0.x, q0.z)), Math.atan2(q0.x, q0.z), .35 * Math.sin(f * 6));
+          s = 1 - ease(clamp01((f - .8) / .2));
+        }
+        else if (e < 4.2) s = 0;
+        else { toss.position.copy(rest); toss.rotation.set(0, 2.6, 0); s = ease((e - 4.2) / .5); }
+        toss.scale.setScalar(Math.max(.001, s));
+      } });
+    w.use({ label: 'Wave at the links', at: [-1.5, -3.2], y: 2.75, r: 1.6, once: true, dur: 2.2,
+      pose: t => alive('wave', t),
+      anim: (k, u, t) => {
+        for (let i = 0; i < links.length; i++) {
+          const d = u.e - .3 - i * .15;
+          if (d > -.05 && d < .85) links[i].position.y = 2.75 + (i % 2) * .22 + Math.sin(t * .8 + i) * .04 + .18 * Math.sin(Math.PI * clamp01(d / .7));
+        }
+      } });
   });
 
   /* --- camera and interaction --- */
