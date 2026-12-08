@@ -873,7 +873,24 @@ function makeStage() {
   mkWorld('about', { floor: 0x4a5261, floorRough: .32, floorMetal: .35, floorTex: 'tile', floorRep: 26, acc: 0x3b9cff }, w => {
     codeRain(w);
     // back row of racks, slightly curved, plus side rows
-    [[-3.3, -2.6, .5], [-2.4, -3.2, .32], [-1.45, -3.6, .15], [-.48, -3.75, .04], [.48, -3.75, -.04], [1.45, -3.6, -.15], [2.4, -3.2, -.32], [3.3, -2.6, -.5]].forEach(([x, z, ry]) => rack(w, x, z, ry));
+    const racks = [[-3.3, -2.6, .5], [-2.4, -3.2, .32], [-1.45, -3.6, .15], [-.48, -3.75, .04], [.48, -3.75, -.04], [1.45, -3.6, -.15], [2.4, -3.2, -.32], [3.3, -2.6, -.5]].map(([x, z, ry]) => rack(w, x, z, ry));
+    // E at a rack: one server slides out on its rails, lights racing, and back in
+    const rackFront = [[-2.94, -1.94, 1.05], [-2.259, -2.774, 1], [-1.383, -3.155, 1], [-.462, -3.3, 1], [.462, -3.3, 1], [1.383, -3.155, 1], [2.259, -2.774, 1], [2.94, -1.94, 1.05]];
+    const chassis = w.mat(0x2b2f3a, { rough: .45, metal: .7 }), fan = w.mat(0x111318, { rough: .6, metal: .4 }), handle = w.mat(0xc4c7cf, { rough: .3, metal: .9 });
+    racks.forEach((r, i) => {
+      const sy = .2 + 4 * (2.05 - .36) / 8, row = r.children.slice(19, 23), sled = w.group(0, sy, 0, r);
+      for (const o of row) { sled.add(o); o.position.y -= sy; }
+      w.B(.5, .085, .6, 0, 0, .16, chassis, sled);
+      for (const fx of [-.15, 0, .15]) w.C(.045, .01, fx, .045, .02, fan, { parent: sled, seg: 14 });
+      for (const s of [-1, 1]) w.B(.02, .07, .03, s * .235, 0, .485, handle, sled);
+      const leds = row.slice(1);
+      w.use({ label: ['Slide out a server', 'Push the server back'], at: rackFront[i].slice(0, 2), y: 1.05, r: rackFront[i][2], dur: 1.3,
+        pose: (t, e) => bothPose(t, swing(e, 1.3), 1.05),
+        anim: (k, u, t) => {
+          sled.position.z = .36 * k;
+          if (k > .3) leds.forEach((l, j) => { l.visible = Math.sin(t * 16 + j * 2.1 + i) > 0; });
+        } });
+    });
     w.B(7.4, .06, .5, 0, 2.65, -3.3, w.mat(0x2a2e38, DARK)); // cable tray
     for (let i = -3; i <= 3; i++) w.B(.03, .55, .03, i * 1.1, 2.38, -3.3, w.mat(0x2a2e38, DARK));
     for (const x of [-2.2, 0, 2.2]) w.B(1.3, .03, .16, x, 3.05, -2.2, w.mat(0xdfeaff, { glow: 1.3 })); // ceiling lights
@@ -902,17 +919,31 @@ function makeStage() {
     const hood = w.mat(0x15161a, { rough: .9 }), redLine = w.lineMat(0xff453a, .9), spark = w.mat(0xff453a, { glow: 3 });
     [[-2.55, -.9, .95], [2.6, -1.1, -.95]].forEach(([x, z, ry], i) => {
       const h = w.group(x, 0, z, w.g, ry);
-      laptopDesk(w, h, 0xff3b30, 0x23252b);
-      w.C(.27, .78, 0, .78, -.52, hood, { parent: h, r2: .15, seg: 14 });   // body in a hoodie
-      w.S(.17, 0, 1.3, -.5, hood, h); w.S(.115, 0, 1.28, -.42, w.mat(0x050506, { rough: 1 }), h); // hood, face in shadow
+      const scr = laptopDesk(w, h, 0xff3b30, 0x23252b);
+      const torso = w.C(.27, .78, 0, .78, -.52, hood, { parent: h, r2: .15, seg: 14 });   // body in a hoodie
+      const hd = w.S(.17, 0, 1.3, -.5, hood, h); const face = w.S(.115, 0, 1.28, -.42, w.mat(0x050506, { rough: 1 }), h); // hood, face in shadow
       for (const s of [-1, 1]) { const arm = w.B(.08, .08, .42, s * .2, .95, -.3, hood, h); arm.rotation.x = .5; }
       w.B(.4, .05, .4, 0, .42, -.55, w.mat(0x2a2c33, DARK), h); w.C(.03, .42, 0, .21, -.55, w.mat(0x2a2c33, STEEL), { parent: h });
       // attack line from the laptop to where the dome stops it
       const from = new THREE.Vector3(x, .95, z), dir = new THREE.Vector3(0, 1.15, 0).sub(from).normalize(), hit = new THREE.Vector3(0, 1.15, 0).addScaledVector(dir, -1.98);
-      w.line([from, hit], redLine); const sp = w.S(.07, hit.x, hit.y, hit.z, spark);
+      const ln = w.line([from, hit], redLine); const sp = w.S(.07, hit.x, hit.y, hit.z, spark);
       const pk = w.S(.035, 0, 0, 0, spark);
       w.tick(t => { const u = (t * .7 + i * .4) % 1; pk.position.lerpVectors(from, hit, u); sp.scale.setScalar(.05 + .05 * Math.abs(Math.sin(t * 9 + i))); });
       const tag = w.label(i ? '403 blocked' : 'threat blocked', hit.x, hit.y + .22, hit.z, { size: .08, o: .9 }); tag.material.color.set(0xff6b61); tag.userData.e.tone = 'raw';
+      // E: cut their session. They sag back in the chair, the screen goes dark, the attack stops.
+      scr.material = w.mat(0xff3b31 + i, { glow: 1.6 });
+      const sm2 = scr.material, red0 = sm2.color.clone(), off = new THREE.Color(0x0b0c0f);
+      const lean = w.group(0, .45, -.55, h), arms = h.children.filter(o => o.scale.x === .08 && o.scale.z === .42);
+      for (const o of [torso, hd, face, ...arms]) { lean.add(o); o.position.y -= .45; o.position.z += .55; }
+      const bye = w.label('session killed', hit.x, hit.y + .22, hit.z, { size: .08, o: .9, tone: 'raw' }); bye.material.color.set(0x30d158); bye.userData.e.mul = 0;
+      w.use({ label: ['Kick the attacker off', 'Let them reconnect'], at: [x, z], y: .95, r: 1.05, dur: 1.2,
+        pose: (t, e) => { const p = reachPose(t, swing(e, 1.2), 1.0); p.elR = [-30 * swing(e, 1.2), 0, 0]; return p; },
+        anim: k => {
+          lean.rotation.x = -.32 * k; for (const a of arms) a.rotation.x = .5 - .9 * k;
+          sm2.color.copy(red0).lerp(off, k); sm2.emissive.copy(sm2.color); sm2.emissiveIntensity = 1.6 * (1 - k) + .05;
+          const live = k < .5; ln.visible = pk.visible = sp.visible = live;
+          tag.userData.e.mul = clamp01(1 - k * 2); bye.userData.e.mul = clamp01(k * 2 - 1);
+        } });
     });
     // the AI agent: a small neural net over a console
     const net = w.group(-1.2, 2.45, -1.4), layers = [3, 4, 4, 2], nodes = [], nm = w.mat(0x7cc0ff, { glow: 2 });
@@ -920,6 +951,31 @@ function makeStage() {
     for (let li = 0; li < layers.length - 1; li++) for (const a of nodes[li]) for (const b of nodes[li + 1]) w.line([a.position, b.position], w.lineMat(0x7cc0ff, .3), net);
     w.tick(t => { nodes.flat().forEach((d, i) => d.scale.setScalar(.026 + .018 * Math.max(0, Math.sin(t * 2.4 - d.position.x * 7 + i)))); net.position.y = 2.45 + Math.sin(t * .6) * .05; });
     w.label('AI agent', -.75, 2.95, -1.4, { size: .085, tone: 'acc' });
+    // E: spin the shield (the lock clicks open and shut), ask the agent for a scan, pulse the firewall
+    w.use({ label: 'Spin the shield', at: [1.25, -1.3], y: 2.2, r: .8, once: true, dur: 1.6,
+      pose: (t, e) => reachPose(t, swing(e, 1.6), 2.1),
+      anim: (k, u, t) => {
+        const tt = reduceMotion ? 0 : t, s = ease(clamp01(u.e / 1.6));
+        shield.rotation.y = Math.sin(tt * .7) * .6 + (Math.max(0, u.n - 1) + (u.n ? s : 0)) * 6.2832;
+        shield.position.y = 2.55 + Math.sin(tt * .9) * .06 + Math.sin(Math.PI * s) * .14;
+        hasp.position.y = .005 + .035 * Math.sin(Math.PI * clamp01(u.e / .7));
+      } });
+    const allNodes = nodes.flat(), scan = w.label('scan done: 0 threats', -.75, 2.0, -1.4, { size: .08, tone: 'acc' }); scan.userData.e.mul = 0;
+    w.use({ label: 'Ask the AI agent', at: [-1.2, -1.4], y: 2.0, r: .8, once: true, dur: 2.6,
+      pose: (t, e) => e < 1.1 ? reachPose(t, swing(e, 1.1), 1.9, 'L') : alive('thinking', t),
+      anim: (k, u, t) => {
+        scan.userData.e.mul = clamp01((u.e - 1.4) / .3) * clamp01((4.2 - u.e) / .6);
+        if (u.e > 2.4) return;
+        const tt = reduceMotion ? 0 : t, front = u.e / 1.8 * 1.3 - .2;
+        allNodes.forEach((d, j) => { const g = Math.exp(-((d.position.x - front) ** 2) / .012); d.scale.setScalar(.026 + .018 * Math.max(0, Math.sin(tt * 2.4 - d.position.x * 7 + j)) + .03 * g); });
+      } });
+    w.use({ label: 'Pulse the firewall', at: [0, 0], y: 1.2, r: .9, once: true, dur: 1.4,
+      pose: (t, e) => bothPose(t, swing(e, 1.4), 1.3),
+      anim: (k, u, t) => {
+        const s = ease(clamp01(u.e / 1.4));
+        dome.scale.setScalar(1 + .12 * Math.sin(Math.PI * s));
+        dome.rotation.y = (reduceMotion ? 0 : t * .05) + (Math.max(0, u.n - 1) + (u.n ? s : 0)) * 1.2566;
+      } });
     drift(w, [
       ['az vm list -d --query "[?powerState==\'VM running\']"', -1.3, 1.7, -2.4, { size: .075 }],
       ['$ sudo dnf update --security\n  15 / 15 findings fixed', 1.3, 1.5, -2.5, { size: .075 }],
@@ -941,6 +997,8 @@ function makeStage() {
     for (let i = 0; i < 6; i++) w.C(.02, 1.5, 0, 2.35, -2.0 - i * .13, chrome, { axis: 'x', seg: 8 }); // pull-up bars
     w.C(.016, 2.25, 0, 1.47, -1.8, chrome, { axis: 'x', seg: 12 });
     for (const s of [-1, 1]) { w.C(.3, .05, s * .98, 1.47, -1.8, red, { axis: 'x', seg: 32 }); w.C(.3, .05, s * 1.04, 1.47, -1.8, rubber, { axis: 'x', seg: 32 }); w.C(.19, .035, s * 1.095, 1.47, -1.8, w.mat(0x2f6fdf, { rough: .6 }), { axis: 'x', seg: 28 }); w.C(.035, .08, s * 1.14, 1.47, -1.8, chrome, { axis: 'x', seg: 12 }); }
+    const bar = w.group(0, 1.47, -1.8);
+    for (const o of w.g.children.slice(-10, -1)) { bar.add(o); o.position.y -= 1.47; o.position.z += 1.8; }
     // dumbbell rack
     const dr = w.group(-2.9, 0, -2.2, w.g, .55);
     for (const x of [-.95, .95]) w.B(.06, 1.0, .5, x, .5, 0, steel, dr);
@@ -952,8 +1010,66 @@ function makeStage() {
     // plate tree, kettlebells, a water bottle
     w.C(.03, 1.25, 3.5, .625, -3.0, steel); w.B(.6, .05, .6, 3.5, .025, -3.0, steel);
     [[.3, .26, red], [.52, .22, rubber], [.74, .18, rubber], [.94, .15, w.mat(0x2f6fdf, { rough: .6 })]].forEach(([y, r, m]) => { w.C(r, .05, 3.42, y, -3.0, m, { axis: 'x', seg: 24 }); w.C(r, .05, 3.58, y, -3.0, m, { axis: 'x', seg: 24 }); });
+    const treePlates = w.g.children.slice(-8);
     [[-1.9, -3.2, .16], [-1.55, -3.3, .13]].forEach(([x, z, r]) => { w.S(r, x, r, z, rubber); const hd = w.M(new THREE.TorusGeometry(r * .62, r * .16, 8, 16), x, r * 1.75, z, rubber); hd.rotation.y = .5; });
+    const kbs = [w.g.children.slice(-4, -2), w.g.children.slice(-2)];
     w.C(.04, .22, 2.2, .11, -1.3, w.mat(0x2f6fdf, { rough: .4 })); w.C(.025, .04, 2.2, .24, -1.3, w.mat(0xffffff));
+    const bottle = w.group(2.2, 0, -1.3);
+    for (const o of w.g.children.slice(-3, -1)) { bottle.add(o); o.position.x -= 2.2; o.position.z += 1.3; }
+    // E: most of these need free hands, so the dumbbells go down first; the bench presses the ones you carry
+    const free = () => !carry, sqDepth = e => e < 1.1 ? 0 : .75 * wave01(e - 1.1, 2.6, .2);
+    w.use({ label: 'Squat the bar', at: [0, -1.8], y: 1.47, r: .9, hold: true, when: free, spot: [0, -1.73, 0], stop: 'Rack the bar',
+      pose: (t, e) => {
+        const d = sqDepth(e), g = ease(clamp01(e / .6)), p = squatPose(d, t);
+        p.z = -.18 * d; p.head = [-8 * d, 0, 0];
+        p.shL = [15 * g, 0, 8 + 32 * g]; p.shR = [15 * g, 0, -8 - 32 * g]; p.elL = [0, 0, 119 * g]; p.elR = [0, 0, -119 * g];
+        return p;
+      },
+      anim: (k, u, t, dt) => { // the bar rides on the upper back, following the hips, back and chest of the squat
+        let ty = 1.47, tz = -1.8;
+        if (u.on && u.e > .7) {
+          const d = sqDepth(u.e), lift = ease(clamp01((u.e - .7) / .4)), a1 = 10 * d * D, a2 = a1 + 22 * d * D, a3 = a2 + 14 * d * D;
+          const sy = 1 - .4 * d + .12 * Math.cos(a1) + .2 * Math.cos(a2) + .15 * Math.cos(a3), sz = -.18 * d + .12 * Math.sin(a1) + .2 * Math.sin(a2) + .15 * Math.sin(a3);
+          ty = 1.47 + (sy + .04 - 1.47) * lift; tz = -1.8 + (sz - .08 + .07) * lift;
+        }
+        const f = 1 - Math.exp(-dt * (reduceMotion ? 60 : 5.5));
+        bar.position.y += (ty - bar.position.y) * f; bar.position.z += (tz - bar.position.z) * f;
+      } });
+    w.use({ label: 'Do pull-ups', at: [0, -2.35], y: 2.35, r: 1.5, hold: true, when: free, spot: [0, -2.13, 0], stop: 'Drop down',
+      pose: (t, e) => { // hands stay on the bar: shoulders swing down to the sides as the elbows bend
+        const p = alive('relaxed', t), up = ease(clamp01(e / .5)), c = e < .9 ? 0 : wave01(e - .9, 2.8, .25), sh = 8 + (164 - 147 * c) * up, el = 162 * c;
+        p.y = up * (.26 + .57 * c); p.shL = [0, 0, sh]; p.shR = [0, 0, -sh]; p.elL = [0, 0, el]; p.elR = [0, 0, -el];
+        p.hpL = [-18 * up, 0, 4]; p.hpR = [-12 * up, 0, -4]; p.knL = [60 * up, 0, 0]; p.knR = [50 * up, 0, 0]; p.anL = p.anR = [20 * up, 0, 0]; p.head = [-8 * c, 0, 0];
+        return p;
+      } });
+    // the bench: lie back along it, hips near the foot end, feet on the floor
+    const benchSpot = [2.925, -1.626, .871], lie = (t, e) => { const p = benchPose(t, e); p.y = -.38; p.hpL = [25, 0, 14]; p.hpR = [25, 0, -14]; p.knL = p.knR = [70, 0, 0]; return p; };
+    w.use({ label: 'Dumbbell bench press', at: [2.6, -1.9], y: .5, r: 1, hold: true, when: () => carry, spot: benchSpot, stop: 'Sit up', pose: lie });
+    w.use({ label: 'Lie on the bench', at: [2.6, -1.9], y: .5, r: 1, hold: true, when: free, spot: benchSpot, stop: 'Get up',
+      pose: t => { const p = lie(t, 0); p.shL = [-15, 0, 30]; p.shR = [-15, 0, -30]; p.elL = p.elR = [-70, 0, 0]; return p; } });
+    // the top plate on the near horn comes off and goes back
+    const plate = treePlates[6];
+    w.use({ label: 'Lift a plate off', at: [3.5, -3.0], y: .94, r: 1, once: true, when: free, dur: 2.6,
+      pose: (t, e) => bothPose(t, swing(e, 2.6), .95),
+      anim: (k, u) => { const s = swing(u.e, 2.6); plate.position.x = 3.42 - .17 * s; plate.position.y = .94 + .05 * s; plate.rotation.y = .12 * Math.sin(u.e * 5) * s; } });
+    // kettlebells: squat, lift it to the hips, set it back down
+    const dip = e => e < .7 ? ease(e / .7) : e < .9 ? 1 : e < 1.6 ? 1 - ease((e - .9) / .7) : e < 2 ? 0 : e < 2.6 ? ease((e - 2) / .6) : 1 - ease(clamp01((e - 2.6) / .6));
+    kbs.forEach(([ball, hnd], i) => {
+      const [x, z, r] = [[-1.9, -3.2, .16], [-1.55, -3.3, .13]][i], lift = .85 - r * 1.75;
+      w.use({ label: 'Lift the kettlebell', at: [x, z], y: .3, r: .8, once: true, when: free, dur: 3.2, spot: [x, z + .27, Math.PI],
+        pose: (t, e) => { const d = dip(e), p = squatPose(d, t); p.shL = [-40 * d - 25 * (1 - d), 0, -8]; p.shR = [-40 * d - 25 * (1 - d), 0, 8]; return p; },
+        anim: (k, u) => { const up = u.e > .9 && u.e < 2.6 ? 1 - dip(u.e) : 0; ball.position.y = r + lift * up; hnd.position.y = r * 1.75 + lift * up; } });
+    });
+    // the water bottle: crouch, bring it up, drink, put it back
+    const sip = e => e < .7 ? 0 : e < 1.3 ? ease((e - .7) / .6) : e < 2.4 ? 1 : 1 - ease(clamp01((e - 2.4) / .7));
+    w.use({ label: 'Drink some water', at: [2.2, -1.3], y: .25, r: .7, once: true, when: free, dur: 3.3, spot: [2.2, -1.08, Math.PI],
+      pose: (t, e) => {
+        if (e < .7 || (e > 2.4 && e < 3.1)) return reachPose(t, e < .7 ? ease(clamp01(e / .5)) : 1, .25);
+        const p = alive('relaxed', t); if (e >= 3.1) return p;
+        p.shR = [-55, 0, 10]; p.elR = [-120, 0, 0]; p.head = [-22 * clamp01((e - 1.3) / .3) * clamp01((2.4 - e) / .3), 0, 0];
+        return p;
+      },
+      anim: (k, u) => { bottle.position.y = 1.38 * sip(u.e); bottle.rotation.x = u.e > 1.3 ? 1.25 * swing(u.e - 1.3, 1.1) : 0; } });
     drift(w, [['strict rep', -1.5, 2.7, -1.6, { size: .085, tone: 'acc' }], ['elbow 47° → rep', 1.6, 2.9, -1.6, { size: .085 }], ['on-device · nothing uploaded', 0, 3.1, -3.4, { size: .08 }]], 1.0);
   });
 
@@ -961,7 +1077,7 @@ function makeStage() {
   mkWorld('timelog', { floor: 0x9a7350, floorRough: .5, floorTex: 'wood', floorRep: 14, acc: 0x0A84FF }, w => {
     w.B(11, 3.6, .2, 0, 1.8, -3.6, w.mat(0x3d4a5e, { rough: .95, map: 'plaster', rep: 2 }));
     // a window with daylight, and a rug
-    const win = w.group(2.6, 2.05, -3.48); w.B(1.5, 1.3, .03, 0, 0, 0, w.mat(0xcfe6ff, { glow: 1.5 }), win); for (const [bw, bh, bx, by] of [[1.6, .07, 0, .68], [1.6, .07, 0, -.68], [.07, 1.4, -.78, 0], [.07, 1.4, .78, 0], [.04, 1.3, 0, 0], [1.5, .04, 0, 0]]) w.B(bw, bh, .08, bx, by, .02, w.mat(0xf1ece2, { rough: .6 }), win);
+    const win = w.group(2.6, 2.05, -3.48); const glass = w.B(1.5, 1.3, .03, 0, 0, 0, w.mat(0xcfe6ff, { glow: 1.5 }), win); for (const [bw, bh, bx, by] of [[1.6, .07, 0, .68], [1.6, .07, 0, -.68], [.07, 1.4, -.78, 0], [.07, 1.4, .78, 0], [.04, 1.3, 0, 0], [1.5, .04, 0, 0]]) w.B(bw, bh, .08, bx, by, .02, w.mat(0xf1ece2, { rough: .6 }), win);
     const rug = w.C(1.5, .012, 0, .006, -.2, w.mat(0x7a3b3b, { rough: 1, map: 'velvet', rep: 3 }), { seg: 48 }); rug.castShadow = false;
     w.B(11, .12, .05, 0, .06, -3.48, w.mat(0xe9e4da, { rough: .7 }));
     // wall clock
@@ -976,20 +1092,94 @@ function makeStage() {
     const board = w.group(-2.35, 2.0, -3.47); w.B(2.0, 1.5, .04, 0, 0, 0, w.mat(0xf0ece3, { rough: .9 }), board); w.B(2.08, 1.58, .03, 0, 0, -.01, w.mat(0x6b5138, { rough: .7 }), board);
     for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { if (rnd(r * 6 + c, 5) < .2) continue; w.B(.27, .26, .012, -.8 + c * .32, .5 - r * .33, .03, w.mat(tiles[Math.floor(rnd(r * 6 + c, 2) * 9)][1], { rough: .8 }), board); }
     // work desk: laptop, lamp, mug, books
-    const desk = w.group(2.5, 0, -2.4, w.g, -.5); laptopDesk(w, desk, 0x6fb6ff);
-    w.C(.06, .02, -.4, .775, -.15, 0x15161a, { parent: desk }); const arm = w.B(.02, .42, .02, -.4, .97, -.15, 0x15161a, desk); arm.rotation.z = -.3; const shade = w.C(.09, .1, -.3, 1.18, -.15, 0x15161a, { parent: desk, r2: .04 }); w.S(.03, -.3, 1.13, -.15, w.mat(0xffe2a8, { glow: 3 }), desk);
+    const desk = w.group(2.5, 0, -2.4, w.g, -.5); const scr = laptopDesk(w, desk, 0x6fb6ff);
+    w.C(.06, .02, -.4, .775, -.15, 0x15161a, { parent: desk }); const arm = w.B(.02, .42, .02, -.4, .97, -.15, 0x15161a, desk); arm.rotation.z = -.3; const shade = w.C(.09, .1, -.3, 1.18, -.15, 0x15161a, { parent: desk, r2: .04 }); const bulb = w.S(.03, -.3, 1.13, -.15, w.mat(0xffe2a8, { glow: 3 }), desk);
     const lampBeam = w.M(new THREE.ConeGeometry(.36, .4, 24, 1, true), -.3, .95, -.15, w.beam(0xffd58a, .1), desk);
-    w.C(.04, .09, .38, .81, .12, w.mat(0xf4f1ea, { rough: .5 }), { parent: desk }); w.B(.26, .04, .19, .32, .785, -.14, 0x8a2f2f, desk); w.B(.24, .04, .18, .33, .825, -.14, 0x2f5d8a, desk);
+    const mug = w.C(.04, .09, .38, .81, .12, w.mat(0xf4f1ea, { rough: .5 }), { parent: desk }); w.B(.26, .04, .19, .32, .785, -.14, 0x8a2f2f, desk); const book = w.B(.24, .04, .18, .33, .825, -.14, 0x2f5d8a, desk);
     w.B(.44, .05, .44, 0, .46, .6, w.mat(0x1c1c20, DARK), desk); w.B(.44, .5, .05, 0, .72, .82, w.mat(0x1c1c20, DARK), desk); w.C(.03, .44, 0, .22, .6, w.mat(0x55585f, STEEL), { parent: desk });
     // the rest of the day by the wall: gym bag, a dumbbell, a backpack, shoes
     const bag = w.C(.2, .62, -2.6, .21, -2.6, w.mat(0x1d2430, { rough: .9 }), { axis: 'x', seg: 16 }); w.B(.3, .03, .04, -2.6, .42, -2.6, w.mat(0xd0181d));
     w.C(.012, .26, -1.9, .07, -2.9, w.mat(0xc4c7cf, STEEL), { axis: 'x', seg: 8 }); for (const s of [-1, 1]) w.C(.07, .09, -1.9 + s * .13, .07, -2.9, 0x101012, { axis: 'x', seg: 12 });
-    const pack = w.B(.34, .46, .2, 1.2, .23, -3.2, w.mat(0x3a4a6b, { rough: .9 })); w.B(.26, .2, .05, 1.2, .2, -3.08, w.mat(0x2b3852, { rough: .9 }));
+    const db = w.group(-1.9, .07, -2.9);
+    for (const o of w.g.children.slice(-4, -1)) { db.add(o); o.position.x += 1.9; o.position.y -= .07; o.position.z += 2.9; }
+    const pack = w.B(.34, .46, .2, 1.2, .23, -3.2, w.mat(0x3a4a6b, { rough: .9 })); const pocket = w.B(.26, .2, .05, 1.2, .2, -3.08, w.mat(0x2b3852, { rough: .9 }));
     // the tiles of the day also circle the figure, like the app
     tiles.forEach(([name, col], i) => {
       const s = w.label(name, 0, 0, 0, { bg: '#' + col.toString(16).padStart(6, '0'), sans: true, weight: 700, size: .085, tone: 'raw', o: .95 });
       w.tick(t => { const a = t * .2 + i / tiles.length * 6.2832; s.position.set(Math.cos(a) * 1.9, .7 + (i * .37) % 1.9 + Math.sin(t * .9 + i) * .06, Math.sin(a) * 1.5 - .6); s.userData.e.mul = Math.min(1, Math.max(0, (.2 - s.position.z) / .8)); });
     });
+    // E: sit and work, the lamp, the mug, the books, the clock, the planner, the blinds, and the things by the wall
+    const scrMat = scr.material, focus = w.label('Work · 1h 25m focused', 0, 1.25, -.1, { size: .06, tone: 'acc', parent: desk }); focus.userData.e.mul = 0;
+    w.use({ label: 'Sit and type', at: [2.212, -1.873], y: .9, r: .85, hold: true, spot: [2.212, -1.873, 2.6416], stop: 'Stand up',
+      pose: t => { const p = sitPose(t), q = alive('typing', t); p.shL = q.shL; p.shR = q.shR; p.elL = q.elL; p.elR = q.elR; p.head = q.head; p.chest = q.chest; return p; },
+      anim: (k, u, t) => { scrMat.emissiveIntensity = 1.6 + .9 * k + (k > .5 ? .08 * Math.sin(t * 9) : 0); focus.userData.e.mul = k; } });
+    bulb.material = w.mat(0xffe2a9, { glow: 3 });
+    const bulbMat = bulb.material, lampLight = new THREE.PointLight(0xffd58a, 1.5, 2.6, 2); lampLight.position.set(-.3, 1.05, -.15); lampLight.castShadow = false; desk.add(lampLight);
+    w.use({ label: ['Turn off the lamp', 'Turn on the lamp'], at: [2.265, -2.7], y: .9, r: .95, dur: 1.1, speed: 9,
+      pose: (t, e) => reachPose(t, swing(e, 1.1), .85, 'L'),
+      anim: k => { const on = 1 - k; bulbMat.emissiveIntensity = .05 + 2.95 * on; lampBeam.visible = on > .5; lampLight.intensity = 1.5 * on; } });
+    w.use({ label: 'Pick up the mug', at: [2.776, -2.113], y: .85, r: .85, once: true, dur: 2.4,
+      pose: (t, e) => reachPose(t, swing(e, 2.4), 1.0),
+      anim: (k, u) => { const s = swing(u.e, 2.4); mug.position.y = .81 + .3 * s; mug.rotation.x = .4 * s * clamp01((u.e - .7) / .3) * clamp01((1.8 - u.e) / .3); } });
+    w.use({ label: 'Flip through a book', at: [2.848, -2.37], y: .85, r: .66, once: true, dur: 2.6,
+      pose: (t, e) => bothPose(t, swing(e, 2.6), 1.0),
+      anim: (k, u) => { const s = swing(u.e, 2.6); book.position.y = .825 + .2 * s; book.rotation.x = .9 * s; book.rotation.z = .06 * s * Math.sin(u.e * 7); } });
+    w.use({ label: 'Wind the clock', at: [0, -3.46], y: 2.35, r: 1.3, once: true, dur: 1.8,
+      pose: (t, e) => reachPose(t, swing(e, 1.8), 2.2),
+      anim: (k, u, t) => {
+        const tt = reduceMotion ? 0 : t, off = (Math.max(0, u.n - 1) + (u.n ? ease(clamp01(u.e / 1.6)) : 0)) * 6.2832;
+        mn.rotation.z = -tt * .35 - off; hr.rotation.z = -tt * .35 / 12 - 1 - off / 12;
+      } });
+    // the planner: the tiles flip over in a wave and come up as a new day
+    const tileMats = tiles.map(([, c]) => w.mat(c, { rough: .8 })), cards = board.children.slice(2), first = cards.map(c => c.material);
+    const dayMat = (j, m) => m > 0 ? tileMats[Math.floor(rnd(j * 7 + m, 11) * 9)] : first[j];
+    w.use({ label: 'Plan the day', at: [-2.35, -3.47], y: 2.0, r: 1.8, once: true, dur: 2,
+      pose: (t, e) => reachPose(t, swing(e, 2), 2.0, 'L'),
+      anim: (k, u) => {
+        if (u.e > 2.2) return;
+        cards.forEach((c, j) => {
+          const col = Math.round((c.position.x + .8) / .32), row = Math.round((.5 - c.position.y) / .33), s = ease(clamp01((u.e - col * .09 - row * .06) / .5));
+          c.rotation.y = s * Math.PI; c.material = dayMat(j, s < .5 ? u.n - 1 : u.n);
+        });
+      } });
+    // blinds that roll down over the window and dim the daylight
+    const blind = w.group(0, .65, .1, win), slat = w.mat(0xe9e3d6, { rough: .85 }), glassMat = glass.material;
+    w.B(1.58, .06, .07, 0, .69, .1, w.mat(0xd9d2c4, { rough: .7 }), win);
+    for (let i = 0; i < 12; i++) { const b = w.B(1.46, .1, .012, 0, -.055 - i * .107, 0, slat, blind); b.rotation.x = .25; }
+    blind.scale.y = .001; blind.visible = false;
+    w.use({ label: ['Close the blinds', 'Open the blinds'], at: [2.75, -3.48], y: 2.05, r: 1.6, dur: 1.4, speed: 2.2,
+      pose: (t, e) => reachPose(t, swing(e, 1.4), 1.7),
+      anim: k => { blind.scale.y = Math.max(.001, k); blind.visible = k > .01; glassMat.emissiveIntensity = 1.5 - 1.1 * k; } });
+    // the gym bag: the zip runs along the top and a towel shows
+    const slit = w.B(.46, .012, .07, -2.6, .398, -2.54, w.mat(0x08090b, { rough: 1 })), towel = w.B(.3, .07, .06, -2.6, .34, -2.54, w.mat(0xf2efe8, { rough: 1 })), tab = w.B(.03, .02, .04, -2.83, .41, -2.54, w.mat(0xc4c7cf, STEEL));
+    slit.rotation.x = towel.rotation.x = tab.rotation.x = .3;
+    w.use({ label: ['Unzip the gym bag', 'Zip it up'], at: [-2.6, -2.6], y: .42, r: .8, dur: 1.5, speed: 2.5,
+      pose: (t, e) => reachPose(t, swing(e, 1.5), .4),
+      anim: k => { slit.visible = k > .01; slit.scale.x = Math.max(.001, .46 * k); slit.position.x = -2.83 + .23 * k; tab.position.x = -2.83 + .46 * k; towel.visible = k > .25; towel.position.y = .34 + .09 * k; } });
+    // the dumbbell: squat to it, stand, curl until E or a step, then it goes back on the floor
+    const dbSquat = e => e < .6 ? ease(e / .6) : e < .8 ? 1 : 1 - ease(clamp01((e - .8) / .7)), dbCurl = e => e < 1.5 ? 0 : wave01(e - 1.5, 2.4, .2);
+    w.use({ label: 'Curl the dumbbell', at: [-1.9, -2.9], y: .2, r: .75, hold: true, spot: [-1.655, -2.9, 0], stop: 'Put it down',
+      pose: (t, e) => {
+        if (e < 1.5) return squatPose(dbSquat(e), t);
+        const p = alive('relaxed', t), c = dbCurl(e); p.shR = [0, 0, -8]; p.elR = [-(10 + 120 * c), 0, 0]; p.chest = [-3 * c, 0, 0];
+        return p;
+      },
+      anim: (k, u, t, dt) => { // follows the right hand: shoulder at 1.47, elbow under it, hand .35 down the forearm
+        let tx = -1.9, ty = .07, tz = -2.9;
+        if (u.on && u.e > .8) {
+          const up = u.e < 1.5 ? 1 - dbSquat(u.e) : 1, a = (10 + 120 * dbCurl(u.e)) * D;
+          tx = -1.9 - .042 * up; ty = .07 + (1.173 - .35 * Math.cos(a) - .07) * up; tz = -2.9 + .35 * Math.sin(a) * up;
+        }
+        const f = 1 - Math.exp(-dt * (reduceMotion ? 60 : 6));
+        db.position.x += (tx - db.position.x) * f; db.position.y += (ty - db.position.y) * f; db.position.z += (tz - db.position.z) * f;
+      } });
+    // the backpack: the front pocket folds down on its bottom seam
+    const flap = w.group(1.2, .1, -3.08); flap.add(pocket); pocket.position.set(0, .1, 0);
+    w.B(.22, .16, .006, 1.2, .2, -3.097, w.mat(0x14181f, { rough: 1 }));
+    const nb = w.B(.17, .13, .02, 1.2, .2, -3.08, w.mat(0xe8e1d2, { rough: .8 })); nb.visible = false;
+    w.use({ label: ['Open the backpack', 'Close the backpack'], at: [1.2, -3.2], y: .35, r: .72, dur: 1.4, speed: 3.5,
+      pose: (t, e) => reachPose(t, swing(e, 1.4), .3),
+      anim: k => { flap.rotation.x = 1.15 * k; nb.visible = k > .15; } });
     drift(w, [['gap: 45 min unlogged', 1.3, 1.5, -2.4, { size: .08, tone: 'acc' }], ['Alongside: Scroll', -1.3, 3.1, -2.6, { size: .08 }]], 1.0);
   });
 
@@ -1014,7 +1204,7 @@ function makeStage() {
     } });
     // the vault, a little open, with light coming out
     const vault = w.group(2.25, 1.45, -3.56);
-    w.M(new THREE.TorusGeometry(1.0, .1, 12, 48), 0, 0, .02, steel, vault); w.C(.94, .03, 0, 0, .02, w.mat(0xffcf6b, { glow: .9 }), { axis: 'z', parent: vault, seg: 48 });
+    w.M(new THREE.TorusGeometry(1.0, .1, 12, 48), 0, 0, .02, steel, vault); const vaultGlow = w.C(.94, .03, 0, 0, .02, w.mat(0xffcf6b, { glow: .9 }), { axis: 'z', parent: vault, seg: 48 });
     const door = w.group(.98, 0, .1, vault, .42); w.C(.93, .13, -.95, 0, .07, w.mat(0x6f7882, { rough: .35, metal: .85 }), { axis: 'z', parent: door, seg: 48 }); w.M(new THREE.TorusGeometry(.7, .022, 8, 48), -.95, 0, .14, steel, door);
     for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832; w.C(.035, .03, -.95 + Math.cos(a) * .82, Math.sin(a) * .82, .145, steel, { axis: 'z', parent: door, seg: 10 }); }
     const wheel = w.group(-.95, 0, .24, door); w.M(new THREE.TorusGeometry(.27, .026, 10, 36), 0, 0, 0, gold, wheel); w.C(.07, .14, 0, 0, -.04, steel, { axis: 'z', parent: wheel }); for (let i = 0; i < 3; i++) { const b = w.B(.54, .03, .03, 0, 0, 0, gold, wheel); b.rotation.z = i * Math.PI / 3; }
@@ -1028,6 +1218,59 @@ function makeStage() {
     const pig = w.group(0, .76, 0, tb); const body = w.S(.2, 0, .22, 0, pink, pig); body.scale.set(.25, .19, .19); w.C(.07, .07, .26, .22, 0, pink, { axis: 'x', parent: pig }); for (const s of [-1, 1]) { w.S(.012, .3, .225, s * .025, 0x8d3f55, pig); w.S(.016, .2, .3, s * .085, 0x15161a, pig); const ear = w.M(new THREE.ConeGeometry(.045, .09, 10), .12, .41, s * .09, pink, pig); ear.rotation.x = s * .3; for (const x of [-.12, .12]) w.C(.035, .1, x, .05, s * .09, pink, { parent: pig, seg: 12 }); }
     w.B(.1, .006, .02, 0, .411, 0, 0x5a2433, pig); w.M(new THREE.TorusGeometry(.035, .01, 8, 16), -.26, .24, 0, pink, pig);
     const drop = w.C(.055, .014, 0, .8, 0, gold, { axis: 'z', parent: pig, seg: 24 }); w.tick(t => { const u = (t * .35) % 1; drop.position.y = .86 - u * u * .52; drop.visible = u < .96; });
+    // E: refresh the dashboard, close or open the vault, count the savings, feed the piggy bank
+    const greenM = w.mat(0x30d158, { glow: .8 }), redM = w.mat(0xff5f57, { glow: .8 }), bars = dash.children.filter(o => o.material === greenM || o.material === redM);
+    const barH = (b, n) => { const i = b.userData.i, g = b.material === greenM; return n ? (g ? .16 : .08) + rnd(i, (g ? 4 : 7) + n * 13) * (g ? .22 : .16) : b.userData.h0; };
+    bars.forEach((b, j) => { b.userData.i = j >> 1; b.userData.h0 = b.scale.y; });
+    const synced = w.label('Synced just now', .62, .7, .08, { tone: 'acc', size: .06, sans: true, parent: dash }); synced.userData.e.mul = 0;
+    w.use({ label: 'Refresh the dashboard', at: [-.85, -3.52], y: 2.1, r: 1.3, once: true, dur: 1.6,
+      pose: (t, e) => reachPose(t, swing(e, 1.6), 1.9),
+      anim: (k, u) => {
+        synced.userData.e.mul = clamp01((u.e - 1.2) / .3) * clamp01((4 - u.e) / .6);
+        if (u.e > 2.2) return;
+        bars.forEach((b, j) => {
+          const s = clamp01((u.e - (j >> 1) * .08 - (j & 1) * .04) / .8), from = barH(b, u.n - 1), to = barH(b, u.n);
+          const h = Math.max(.001, s < .5 ? from * (1 - ease(s * 2)) : to * ease(s * 2 - 1));
+          b.scale.y = h; b.position.y = -.8 + h / 2;
+        });
+        if (u.e < 1.2) for (let j = 0; j < tiles.length; j++) tiles[j].position.z = .05 + .03 * Math.sin(Math.PI * clamp01((u.e - j * .1) / .4));
+      } });
+    // the vault: push the door shut and spin the wheel to lock it; open turns the wheel back and lets the light out again
+    const glowMat = vaultGlow.material;
+    for (const [gx, gy] of [[-.2, -.6], [.1, -.6], [-.05, -.52]]) w.B(.26, .08, .1, gx, gy, .09, gold, vault);
+    let doorY = .42, spinZ = 0;
+    w.use({ label: ['Close the vault', 'Open the vault'], at: [2.25, -3.4], y: 1.45, r: 1.3, dur: 2.2,
+      pose: (t, e) => bothPose(t, swing(e, 2.2), 1.45),
+      anim: (k, u, t, dt) => {
+        const e = u.e, toDoor = u.on ? .42 * (1 - ease(clamp01(e))) : .42 * ease(clamp01(e - .9)), toSpin = (u.on ? ease(clamp01(e - 1)) : 1 - ease(clamp01(e))) * 6.2832;
+        const f = 1 - Math.exp(-dt * (reduceMotion ? 60 : 8));
+        doorY += (toDoor - doorY) * f; spinZ += (toSpin - spinZ) * f;
+        door.rotation.y = doorY; wheel.rotation.z = (reduceMotion ? 0 : Math.sin(t * .35) * 1.6) + spinZ;
+        glowMat.emissiveIntensity = .15 + .75 * doorY / .42;
+      } });
+    // the savings shelf: each stack of coins hops in turn as it is counted
+    const coins = shelf.children.slice(2), coinY = coins.map(c => c.position.y), coinAt = [];
+    [3, 5, 4, 8, 11].forEach((n, i) => { for (let k = 0; k < n; k++) coinAt.push(i * .3 + k * .05); });
+    const counted = w.label('31 coins saved', 0, .95, 0, { tone: 'acc', size: .07, sans: true, parent: shelf }); counted.userData.e.mul = 0;
+    w.use({ label: 'Count the savings', at: [-2.45, -2.2], y: .45, r: 1, once: true, dur: 3,
+      pose: (t, e) => reachPose(t, ease(clamp01(e / .4)) * clamp01((3 - e) / .4), .5),
+      anim: (k, u) => {
+        counted.userData.e.mul = clamp01((u.e - 2.1) / .3) * clamp01((4.8 - u.e) / .6);
+        if (u.e > 3) return;
+        coins.forEach((c, j) => { c.position.y = coinY[j] + Math.sin(Math.PI * clamp01((u.e - coinAt[j]) / .3)) * .05; });
+      } });
+    // the piggy bank: a coin from the hand drops through the slot and the pig rocks
+    const myCoin = w.C(.055, .014, 0, .62, 0, gold, { axis: 'z', parent: pig, seg: 24 }); myCoin.visible = false;
+    const plus = w.label('+₱20 saved', 0, 1.35, 0, { tone: 'acc', size: .07, sans: true, parent: tb }); plus.userData.e.mul = 0;
+    w.use({ label: 'Drop a coin in', at: [1.75, -1.75], y: 1.0, r: 1.1, once: true, dur: 1.4,
+      pose: (t, e) => reachPose(t, swing(e, 1.4), 1.25),
+      anim: (k, u) => {
+        const e = u.e, fall = clamp01((e - .45) / .3), w2 = e - .75;
+        myCoin.visible = e > .15 && fall < 1; myCoin.position.y = .62 - .21 * fall * fall;
+        pig.rotation.x = w2 > 0 && w2 < 2 ? .12 * Math.sin(w2 * 16) * Math.exp(-w2 * 3.5) : 0;
+        pig.position.y = .76 + (w2 > 0 && w2 < .3 ? .015 * Math.sin(w2 / .3 * Math.PI) : 0);
+        plus.userData.e.mul = clamp01((e - .8) / .2) * clamp01((2.6 - e) / .5); plus.position.y = 1.35 + .25 * clamp01((e - .8) / 1.8);
+      } });
     drift(w, [['150 coffee gcash', 1.0, 2.3, -2.2, { size: .085, tone: 'acc' }], ['mari > gcash 500', 1.1, 2.9, -2.2, { size: .085 }], ['one-time code: refused', 2.4, 3.1, -2.9, { size: .08 }]], .5);
   });
 
