@@ -1042,12 +1042,23 @@ function makeStage() {
         p.hpL = [-18 * up, 0, 4]; p.hpR = [-12 * up, 0, -4]; p.knL = [60 * up, 0, 0]; p.knR = [50 * up, 0, 0]; p.anL = p.anR = [20 * up, 0, 0]; p.head = [-8 * c, 0, 0];
         return p;
       } });
+    // one arm of the bench press, solved so the forearm stays upright and the palm faces the feet. s: 1 left, -1 right; k: 0 top, 1 bottom
+    const pV = (x, y, z) => new THREE.Vector3(x, y, z), pQ = new THREE.Quaternion(), pE = new THREE.Euler(), pM = new THREE.Matrix4(), R2D = 180 / Math.PI;
+    const pressArm = (s, k) => {
+      const u = pV(s * .06, -.12, 1).normalize().lerp(pV(s * .8, -.45, -.4).normalize(), k).normalize(), f = pV(-s * .07 * (1 - k), -.04, 1).normalize();
+      const z = f.clone().addScaledVector(u, -f.dot(u)); if (z.lengthSq() < 1e-8) z.set(0, 1, 0); z.normalize();
+      const y = u.clone().negate(), x = pV(0, 0, 0).crossVectors(y, z), ang = Math.acos(Math.max(-1, Math.min(1, f.dot(u))));
+      pQ.setFromRotationMatrix(pM.makeBasis(x, y, z)); pE.setFromQuaternion(pQ, 'XYZ'); const sh = [pE.x * R2D, pE.y * R2D, pE.z * R2D];
+      const zh = z.clone().multiplyScalar(Math.cos(ang)).addScaledVector(u, -Math.sin(ang)); // the hand's own z after the elbow bends
+      return [sh, [-ang * R2D, 0, 0], [0, Math.atan2(-x.y, -zh.y) * R2D, 0]];
+    };
     // the bench: lie back along it, hips near the foot end, feet on the floor
     const benchSpot = [2.925, -1.626, .871], lie = (t, e) => { const p = benchPose(t, e); p.y = -.38; p.hpL = [25, 0, 14]; p.hpR = [25, 0, -14]; p.knL = p.knR = [70, 0, 0]; return p; };
     w.use({ label: 'Dumbbell bench press', at: [2.6, -1.9], y: .5, r: 1, hold: true, when: () => carry, spot: benchSpot, stop: 'Sit up',
-      pose: (t, e) => { // a real press: bells meet over the chest, then the elbows drop below the bench at about 60 degrees from the body with the forearms upright, and press back up
-        const p = lie(t, e), k = wave01(e, 2.4, .25), sx = -88 + 113 * k, sz = 4 + 56 * k, el = -(4 + 106 * k);
-        p.shL = [sx, 0, sz]; p.shR = [sx, 0, -sz]; p.elL = [el, 0, 0]; p.elR = [el, 0, 0]; return p;
+      pose: (t, e) => { // a real press: bells meet over the chest, elbows drop below the bench with the forearms upright; the wrists turn so the grip stays overhand and the handles stay in line with the shoulders
+        const p = lie(t, e), k = wave01(e, 2.4, .25);
+        for (const s of [1, -1]) { const a = pressArm(s, k), n = s > 0 ? 'L' : 'R'; p['sh' + n] = a[0]; p['el' + n] = a[1]; p['wr' + n] = a[2]; }
+        return p;
       } });
     w.use({ label: 'Lie on the bench', at: [2.6, -1.9], y: .5, r: 1, hold: true, when: free, spot: benchSpot, stop: 'Get up',
       pose: t => { const p = lie(t, 0); p.shL = [-15, 0, 30]; p.shR = [-15, 0, -30]; p.elL = p.elR = [-70, 0, 0]; return p; } });
