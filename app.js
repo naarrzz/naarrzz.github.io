@@ -1040,8 +1040,12 @@ function makeStage() {
     for (const s of [-1, 1]) {
       const st = w.group(s * 2.5, 0, -.9, w.g, -s * .85);
       w.C(.02, 2.1, 0, 1.05, 0, black, { parent: st, seg: 8 }); for (const a of [0, 2.1, 4.2]) { const lg = w.C(.014, .75, Math.cos(a) * .22, .26, Math.sin(a) * .22, black, { parent: st, seg: 6 }); lg.rotation.z = Math.cos(a) * .62; lg.rotation.x = -Math.sin(a) * .62; }
-      const box = w.group(0, 2.2, 0, st); box.rotation.x = .25; w.C(.2, .4, 0, 0, -.2, black, { axis: 'z', parent: box, r2: .5, seg: 4 }); w.B(.72, .72, .02, 0, 0, .01, w.mat(0xfffaf0, { glow: 1.6 }), box);
-      w.M(new THREE.ConeGeometry(1.3, 2.6, 4, 1, true), 0, 0, 1.3, w.beam(0xfff2dc, .05), box).rotation.x = -Math.PI / 2;
+      const box = w.group(0, 2.2, 0, st); box.rotation.x = .25; w.C(.2, .4, 0, 0, -.2, black, { axis: 'z', parent: box, r2: .5, seg: 4 }); const face = w.B(.72, .72, .02, 0, 0, .01, w.mat(s < 0 ? 0xfffaf0 : 0xfffaf1, { glow: 1.6 }), box);
+      const beam = w.M(new THREE.ConeGeometry(1.3, 2.6, 4, 1, true), 0, 0, 1.3, w.beam(0xfff2dc, .05), box); beam.rotation.x = -Math.PI / 2;
+      // E: switch the softbox off and on (the face, its beam and a soft light go together; it flickers back on)
+      const bulb = new THREE.PointLight(0xfff2dc, 0, 6, 2); bulb.position.set(0, 0, .45); box.add(bulb);
+      w.use({ label: ['Switch off the light', 'Switch on the light'], at: [s * 2.5, -.9], y: 1.25, r: 1.2,
+        anim: (k, u) => { let lit = 1 - k; if (!u.on && u.e < .45) lit *= Math.sin(u.e * 70) > 0 ? 1 : .25; face.material.emissiveIntensity = 1.6 * lit; beam.visible = lit > .08; bulb.intensity = 3 * lit; } });
     }
     // camera on a tripod
     const cm = w.group(-1.5, 0, 1.2, w.g, 2.3);
@@ -1064,6 +1068,44 @@ function makeStage() {
     });
     w.label('fits your macros', 0, -.56, 0, { size: .08, tone: 'acc', parent: macros });
     w.tick(t => { macros.position.y = 2.0 + Math.sin(t * .7) * .05; macros.rotation.y = Math.sin(t * .4) * .25; });
+
+    // E on the camera: stand behind it and record (a red REC light blinks, the viewfinder lights up)
+    const recDot = w.S(.012, .08, 1.41, -.072, w.mat(0xff2a20, { glow: 2.2 }), cm);
+    const finder = w.B(.15, .09, .004, -.02, 1.36, -.071, w.mat(0x6f93c4, { rough: .3, glow: .01 }), cm);
+    const rec = w.label('● REC', 0, 1.62, 0, { size: .07, parent: cm, tone: 'raw', sans: true, weight: 700 }); rec.material.color.set(0xff453a); rec.userData.e.mul = 0;
+    w.use({ label: 'Record a video', stop: 'Stop recording', hold: true, at: [-1.5, 1.2], y: 1.36, r: 1.25, spot: [-2.17, 1.8],
+      pose: (t, e) => { const p = bothPose(t, ease(clamp01(e / .5)), 1.36); p.head = [12, 0, 0]; return p; },
+      anim: (k, u, t) => { const blink = Math.sin(t * 5.5) > 0 ? 1 : 0; recDot.material.emissiveIntensity = 2.2 * k * blink; recDot.visible = k > .02; finder.material.emissiveIntensity = .01 + 1.3 * k; rec.userData.e.mul = k * (.35 + .65 * blink); } });
+
+    // E at the table: bite the burger, then lick the ice cream, then get more food
+    const food = bg.children.slice(1), foodS = food.map(c => c.scale.clone()), cream = ic.children, creamS = cream.map(c => c.scale.clone());
+    let bites = 0, licks = 0, fk = 1, ck = 1;
+    const AT_BURGER = [1.62, -1.19], AT_CREAM = [1.965, -1.217];
+    w.use({ label: 'Take a bite of the burger', at: [...AT_BURGER], y: .9, r: 1.15, once: true, dur: 1.9,
+      run() {
+        if (bites < 3) bites++; else if (licks < 3) licks++; else bites = licks = 0;
+      },
+      pose: (t, e) => {
+        if (e < .55) return reachPose(t, ease(e / .55), .88);
+        const p = alive('relaxed', t), m = ease(clamp01((e - .55) / .35)) * (1 - ease(clamp01((e - 1.45) / .4)));
+        p.shR = [-58 * m, 0, -10]; p.elR = [-14 - 118 * m, 0, 0]; p.head = [-4 * m + Math.sin(e * 13) * 2.5 * m, 0, 0];
+        return p;
+      },
+      anim: (k, u, t, dt) => {
+        if (u.e > 1.2) { const next = bites < 3 ? AT_BURGER : AT_CREAM; u.at[0] = next[0]; u.at[1] = next[1]; u.label = bites < 3 ? 'Take a bite of the burger' : licks < 3 ? 'Lick the ice cream' : 'Get more food'; }
+        const a = 1 - Math.exp(-dt * 4);
+        fk += (1 - bites / 3 - fk) * a; ck += (1 - licks / 3 - ck) * a;
+        food.forEach((c, i) => { c.scale.set(foodS[i].x * fk, foodS[i].y, foodS[i].z * fk); c.visible = fk > .03; });
+        for (const i of [2, 3]) { cream[i].scale.copy(creamS[i]).multiplyScalar(Math.max(.001, ck)); cream[i].visible = ck > .03; }
+        cream[1].visible = licks < 3 || ck > .1;
+      } });
+
+    // E on the food scale: put a chicken portion on it and read the weight
+    const portion = w.B(.11, .03, .075, .02, .865, .26, w.mat(0xe6c49a, { rough: .8 }), tb); portion.rotation.y = .3;
+    const readout = w.mat(0x7dffb0, { glow: 1.6 });
+    const zero = w.label('0 g', .02, .93, .33, { size: .045, parent: tb, tone: 'raw' }), grams = w.label('150 g · 46 g protein', .02, .93, .33, { size: .045, parent: tb, tone: 'raw' });
+    w.use({ label: ['Weigh a chicken portion', 'Clear the scale'], at: [1.69, -.946], y: .86, r: .62, speed: 4,
+      anim: k => { portion.visible = k > .02; portion.position.y = .865 + (1 - k) * .16; zero.userData.e.mul = 1 - k; grams.userData.e.mul = k; readout.emissiveIntensity = 1.6 + .8 * k; } });
   });
 
   // 5. Posing coach: a competition stage.
@@ -1072,25 +1114,63 @@ function makeStage() {
     w.C(2.6, .3, 0, -.153, -.2, w.mat(0x2a2a30, { rough: .2, metal: .6, map: 'stage', rep: 3, bump: .15 }), { seg: 48 }); w.M(new THREE.TorusGeometry(2.6, .02, 8, 64), 0, .0, -.2, gold).rotation.x = Math.PI / 2;
     // velvet curtain: a row of folds
     const velvet = w.mat(0x7a1420, { rough: .95, map: 'velvet', rep: 1 });
-    for (let i = 0; i < 34; i++) { const x = -4.6 + i * .28; w.C(.17, 4.2, x, 2.1, -3.2 + (i % 2) * .08, velvet, { seg: 8 }); }
+    const folds = [];
+    for (let i = 0; i < 34; i++) { const x = -4.6 + i * .28; folds.push(w.C(.17, 4.2, x, 2.1, -3.2 + (i % 2) * .08, velvet, { seg: 8 })); }
     w.B(9.6, .5, .5, 0, 4.2, -3.1, w.mat(0x3a0a10, { rough: .95 }));
     // truss with moving lights
     for (const y of [3.3, 3.6]) for (const z of [-1.5, -1.8]) w.C(.03, 6.2, 0, y, z, alu, { axis: 'x', seg: 8 });
     for (let i = 0; i <= 20; i++) { const x = -3.1 + i * .31, d = w.C(.014, .43, x + .15, 3.45, -1.5, alu, { seg: 6 }); d.rotation.z = i % 2 ? .8 : -.8; }
     for (const x of [-3.1, 3.1]) { w.C(.045, 3.9, x, 1.65, -1.65, alu, { seg: 10 }); w.B(.5, .04, .5, x, -.28, -1.65, alu); }
+    const pivs = [];
     [[-2.1, 0xffc24a], [-.7, 0xffffff], [.7, 0xffffff], [2.1, 0xffc24a]].forEach(([x, col], i) => {
       const piv = w.group(x, 3.25, -1.5); w.C(.11, .26, 0, -.1, 0, black, { parent: piv, r2: .08, seg: 14 }); w.C(.1, .01, 0, -.235, 0, w.mat(col, { glow: 3 }), { parent: piv, seg: 14 });
+      pivs.push(piv);
       w.M(new THREE.ConeGeometry(.85, 3.7, 32, 1, true), 0, -2.08, 0, w.beam(col, .03), piv);
       w.tick(t => { piv.rotation.z = -x * .2 + Math.sin(t * .7 + i * 1.6) * .14; piv.rotation.x = .4 + Math.sin(t * .5 + i) * .07; });
     });
     // posing-room mirrors at the sides
     for (const s of [-1, 1]) { const mr = w.group(s * 2.9, 0, -1.2, w.g, -s * .8); w.B(1.5, 2.3, .04, 0, 1.25, 0, w.mat(0xa9bccd, { rough: .06, metal: 1 }), mr); w.B(1.6, 2.4, .03, 0, 1.25, -.02, black, mr); for (const x of [-.7, .7]) w.B(.05, .12, .5, x, .06, 0, black, mr); }
     // a trophy
-    const tr = w.group(-1.9, 0, -2.2); w.B(.5, .7, .5, 0, .35, 0, black, tr); w.B(.3, .08, .3, 0, .74, 0, gold, tr); w.C(.03, .2, 0, .88, 0, gold, { parent: tr, seg: 10 }); w.C(.05, .28, 0, 1.12, 0, gold, { parent: tr, r2: .15, seg: 20 });
-    for (const s of [-1, 1]) w.M(new THREE.TorusGeometry(.07, .012, 6, 12, Math.PI), s * .13, 1.12, 0, gold, tr).rotation.z = -s * Math.PI / 2;
+    const tr = w.group(-1.9, 0, -2.2); w.B(.5, .7, .5, 0, .35, 0, black, tr); const cup = w.group(0, 0, 0, tr); w.B(.3, .08, .3, 0, .74, 0, gold, cup); w.C(.03, .2, 0, .88, 0, gold, { parent: cup, seg: 10 }); w.C(.05, .28, 0, 1.12, 0, gold, { parent: cup, r2: .15, seg: 20 });
+    for (const s of [-1, 1]) w.M(new THREE.TorusGeometry(.07, .012, 6, 12, Math.PI), s * .13, 1.12, 0, gold, cup).rotation.z = -s * Math.PI / 2;
     const call = w.label('1  FRONT DOUBLE BICEPS', 0, 3.0, -2.9, { size: .11, tone: 'acc', sans: true, weight: 700 });
     w.label('hold 0:30 · match the ghost', 0, 2.75, -2.9, { size: .075 });
     w.tick(t => { call.userData.e.mul = .65 + .35 * Math.abs(Math.sin(t * 1.05)); });
+
+    // E at the curtain: pull it open (the folds bunch to the sides) to show the lit stage screen behind it
+    w.B(9.4, 4.4, .1, 0, 2.2, -3.52, w.mat(0x101014, { rough: .9 }));
+    const screen = w.B(5.2, 2.5, .02, 0, 2.05, -3.45, w.mat(0xd9a24a, { rough: .5, glow: .01 }));
+    const finals = w.label('CLASSIC PHYSIQUE · FINALS', 0, 2.45, -3.4, { size: .16, tone: 'raw', sans: true, weight: 700 }); finals.userData.e.mul = 0;
+    const foldX = folds.map(f => f.position.x);
+    w.use({ label: ['Open the curtain', 'Close the curtain'], at: [0, -3.2], y: 1.6, r: 1.0, speed: 1.3, dur: 1.6,
+      pose: (t, e) => bothPose(t, swing(e, 1.6), 1.75 - .4 * clamp01((e - .5) / .6)),
+      anim: k => {
+        const o = ease(k);
+        folds.forEach((f, i) => { const x = foldX[i], a = Math.abs(x); f.position.x = x + Math.sign(x) * (4.6 - (4.6 - a) * .3 - a) * o; });
+        screen.material.emissiveIntensity = .01 + .55 * o; finals.userData.e.mul = clamp01(o * 1.4 - .4);
+      } });
+
+    // E at a mirror: step in front of it and run through the poses; the vanity bulbs light up
+    for (const s of [-1, 1]) {
+      const mg = w.group(s * 2.9, 0, -1.2, w.g, -s * .8), bulbs = w.mat(s < 0 ? 0xfff1d0 : 0xfff1d1, { rough: .3, glow: .01 });
+      for (let b = 0; b < 5; b++) w.S(.03, -.6 + b * .3, 2.49, .03, bulbs, mg);
+      const POSES = ['frontDouble', 'sideChest', 'mostMuscular', 'absThigh'];
+      w.use({ label: 'Check your pose', stop: 'Done posing', hold: true, at: [s * 2.9, -1.2], y: 1.3, r: 1.3, spot: [s * 2.11, -.43],
+        pose: (t, e) => alive(POSES[Math.floor(e / 2.6) % POSES.length], t),
+        anim: k => { bulbs.emissiveIntensity = .01 + 2.2 * k; } });
+    }
+
+    // E at the trophy: lift it overhead (hold), put it back
+    const first = w.label('1st place', -1.85, 2.95, -1.6, { size: .1, tone: 'acc', sans: true, weight: 700 }); first.userData.e.mul = 0;
+    w.use({ label: 'Lift the trophy', stop: 'Put it back', hold: true, at: [-1.9, -2.2], y: 1.0, r: 1.0, spot: [-1.75, -1.5], speed: 2.2,
+      pose: (t, e) => { const p = bothPose(t, ease(clamp01(e / .8)), 2.25 + Math.sin(e * 3) * .06); p.head = [-14, 0, 0]; return p; },
+      anim: (k, u, t) => { const up = ease(clamp01(k * 1.25)), out = ease(clamp01(k * 1.6 - .3)); cup.position.set(.14 * out, 1.35 * up + Math.sin(t * 3) * .03 * k, .62 * out); first.userData.e.mul = k; } });
+
+    // E at the light switch on the right truss leg: aim every moving light at the middle of the stage, or let them sweep again
+    w.B(.08, .26, .16, 3.03, 1.2, -1.65, black); const btn = w.mat(0xffc24b, { glow: .4 }); w.S(.022, 2.985, 1.24, -1.65, btn); w.S(.022, 2.985, 1.16, -1.65, w.mat(0x3a3a40, { rough: .5 }));
+    const AIM = pivs.map(p => [Math.atan2(-p.position.x, 3.25), -.38]);
+    w.use({ label: ['Spotlights on the stage', 'Let the lights sweep'], at: [3.1, -1.65], y: 1.2, r: 1.2, speed: 1.6,
+      anim: (k, u, t) => { btn.emissiveIntensity = .4 + 2 * k; if (k < .002) return; pivs.forEach((p, i) => { p.rotation.z += (AIM[i][0] - p.rotation.z) * k; p.rotation.x += (AIM[i][1] + Math.sin(t * .8 + i) * .02 - p.rotation.x) * k; }); } });
   });
 
   // 6. Supplement ops agent: a small warehouse.
@@ -1100,26 +1180,72 @@ function makeStage() {
     w.B(11, 4, .2, 0, 2, -4.3, w.mat(0x7d8088, { rough: .95, map: 'metal', rep: 6 }));
     for (const x of [-2.5, 0, 2.5]) { w.B(1.2, .05, .3, x, 3.6, -1.6, w.mat(0xf3f7ff, { glow: 1.6 })); }
     const tub = (x, y, z, parent, col) => { w.C(.085, .2, x, y + .1, z, w.mat(0xf4f4f1, { rough: .5 }), { parent, seg: 14 }); w.C(.088, .1, x, y + .1, z, col, { parent, seg: 14 }); w.C(.088, .03, x, y + .215, z, 0x111114, { parent, seg: 14 }); };
-    const box = (x, y, z, s, parent) => { w.B(.36 * s, .3 * s, .36 * s, x, y + .15 * s, z, card, parent); w.B(.06 * s, .302 * s, .362 * s, x, y + .15 * s, z, tape, parent); };
+    const box = (x, y, z, s, parent) => [w.B(.36 * s, .3 * s, .36 * s, x, y + .15 * s, z, card, parent), w.B(.06 * s, .302 * s, .362 * s, x, y + .15 * s, z, tape, parent)];
     // pallet racking with boxes and product tubs
+    const shelfBoxes = [];
     [[-2.2, -3.2, .12], [.2, -3.5, 0], [2.6, -3.2, -.12]].forEach(([x, z, ry], ri) => {
       const sh = w.group(x, 0, z, w.g, ry);
       for (const px of [-1.05, 1.05]) for (const pz of [-.3, .3]) w.B(.07, 3.0, .07, px, 1.5, pz, blue, sh);
       for (let lv = 0; lv < 3; lv++) { const y = .15 + lv * .95; for (const pz of [-.3, .3]) w.B(2.1, .09, .05, 0, y, pz, orange, sh); w.B(2.0, .03, .62, 0, y + .05, 0, w.mat(0x9a8566, { rough: .9 }), sh);
-        for (let b = 0; b < 5; b++) { const bx = -.8 + b * .4, r = rnd(b + lv * 5, ri + 3); if (r < .15) continue; if (r > .62) { tub(bx - .09, y + .065, .05, sh, [0x2fa85a, 0xd0181d, 0x2f6fdf][(b + lv) % 3]); tub(bx + .09, y + .065, -.06, sh, [0x2fa85a, 0xd0181d, 0x2f6fdf][(b + lv + 1) % 3]); } else box(bx, y + .065, 0, .85 + r * .3, sh); } }
+        for (let b = 0; b < 5; b++) { const bx = -.8 + b * .4, r = rnd(b + lv * 5, ri + 3); if (r < .15) continue; if (r > .62) { tub(bx - .09, y + .065, .05, sh, [0x2fa85a, 0xd0181d, 0x2f6fdf][(b + lv) % 3]); tub(bx + .09, y + .065, -.06, sh, [0x2fa85a, 0xd0181d, 0x2f6fdf][(b + lv + 1) % 3]); } else shelfBoxes.push({ m: box(bx, y + .065, 0, .85 + r * .3, sh), ri, lv }); } }
     });
     // conveyor with boxes moving along it
     const cv = w.group(0, 0, -1.9);
     for (const z of [-.26, .26]) w.B(7.6, .08, .04, 0, .62, z, steel, cv); for (let i = -9; i <= 9; i++) { w.C(.035, .5, i * .4, .62, 0, w.mat(0xc4c7cf, { rough: .3, metal: 1 }), { axis: 'z', parent: cv, seg: 10 }); if (i % 3 === 0) for (const z of [-.24, .24]) w.B(.05, .6, .05, i * .4, .3, z, steel, cv); }
     for (let i = 0; i < 5; i++) { const b = w.group(0, .66, 0, cv); box(0, 0, 0, i % 2 ? 1 : .8, b); w.tick(t => { b.position.x = ((t * .45 + i * 1.5) % 7.4) - 3.7; }); }
     // a pallet of boxes and a hand truck
-    const pl = w.group(-2.9, 0, -.9, w.g, .4); w.B(1.0, .1, .8, 0, .05, 0, w.mat(0x8a6a44, { rough: .95 }), pl); for (let i = 0; i < 6; i++) box(-.28 + (i % 3) * .3, .1 + Math.floor(i / 3) * .3, i % 2 ? .12 : -.14, .8, pl); box(0, .7, 0, .8, pl);
+    const pl = w.group(-2.9, 0, -.9, w.g, .4); w.B(1.0, .1, .8, 0, .05, 0, w.mat(0x8a6a44, { rough: .95 }), pl); for (let i = 0; i < 6; i++) box(-.28 + (i % 3) * .3, .1 + Math.floor(i / 3) * .3, i % 2 ? .12 : -.14, .8, pl); const topBox = box(0, .7, 0, .8, pl);
     // a dashboard screen on a stand
     const ds = w.group(2.55, 0, -1.0, w.g, -.7);
     w.C(.03, 1.5, 0, .75, 0, steel, { parent: ds }); w.C(.3, .03, 0, .015, 0, steel, { parent: ds, seg: 20 }); w.B(1.5, .9, .05, 0, 1.75, 0, w.mat(0x0a0c10, { rough: .3, metal: .6 }), ds); w.B(1.42, .82, .01, 0, 1.75, .03, w.mat(0x101823, { rough: .4 }), ds);
-    [.9, .7, .32, .8, .16, .6].forEach((h, i) => { const b = w.B(.14, 1, .01, -.52 + i * .21, 1.42, .04, w.mat(h < .4 ? 0xff453a : 0x34c759, { glow: 1.5 }), ds); w.tick(t => { const gk = Math.min(1, Math.max(.02, (t * .9 - i * .15) % 6)); b.scale.y = h * .6 * gk; b.position.y = 1.42 + h * .3 * gk; }); });
+    const bars = [];
+    [.9, .7, .32, .8, .16, .6].forEach((h, i) => { const b = w.B(.14, 1, .01, -.52 + i * .21, 1.42, .04, w.mat(h < .4 ? 0xff453a : 0x34c759, { glow: 1.5 }), ds); bars.push([b, h]); w.tick(t => { const gk = Math.min(1, Math.max(.02, (t * .9 - i * .15) % 6)); b.scale.y = h * .6 * gk; b.position.y = 1.42 + h * .3 * gk; }); });
     w.label('days of cover', -.25, 2.08, .05, { size: .06, parent: ds, tone: 'raw' });
     drift(w, [['row 214: unknown SKU → rejected', -1.5, 1.7, -1.6, { size: .075 }], ['reorder WHEY-2KG × 40 · approve?', 1.2, 2.8, -2.6, { size: .075, tone: 'acc' }], ['demo data', 0, 3.3, -3.6, { size: .085 }]], 1.0);
+
+    // E at a rack: pull a box forward off the shelf (one per rack, at chest height when there is one), or push it back
+    [[-2.2, -3.2, 2.5], [.2, -3.5, 2.45], [2.6, -3.2, 2.5]].forEach(([x, z, r], ri) => {
+      const mine = shelfBoxes.filter(b => b.ri === ri), pick = (mine.find(b => b.lv === 1) || mine.find(b => b.lv === 0) || mine[0]);
+      if (!pick) return;
+      const z0 = pick.m.map(m => m.position.z), y = pick.m[0].position.y + .15;
+      w.use({ label: ['Pull a box', 'Push it back'], at: [x, z], y: Math.max(.6, y), r,
+        anim: k => { const o = ease(k); pick.m.forEach((m, i) => { m.position.z = z0[i] + .3 * o; }); } });
+    });
+
+    // E at the belt's control box: stop or start the conveyor (the boxes ride only while it runs)
+    const belts = cv.children.filter(c => c.isGroup);
+    w.B(.18, .22, .1, -1.0, .72, -1.67, w.mat(0xf2c21a, { rough: .6 }));
+    const go = w.mat(0x34c75a, { glow: 1.6 }), cGo = new THREE.Color(0x34c75a), cStop = new THREE.Color(0xff453a);
+    w.S(.03, -1.0, .76, -1.615, go);
+    let beltT = 0;
+    w.use({ label: ['Stop the belt', 'Start the belt'], at: [-1.0, -1.62], y: .76, r: 1.0, speed: 2,
+      anim: (k, u, t, dt) => {
+        go.color.lerpColors(cGo, cStop, k); go.emissive.copy(go.color);
+        if (reduceMotion) return;
+        beltT += dt * (1 - k);
+        belts.forEach((b, i) => { b.position.x = ((beltT * .45 + i * 1.5) % 7.4) - 3.7; });
+      } });
+
+    // E at the pallet: lift the top box off the stack and hold it (walk off or E again to set it back)
+    const topY = topBox.map(m => m.position.y), topZ = topBox.map(m => m.position.z);
+    w.use({ label: 'Lift the top box', stop: 'Put it back', hold: true, at: [-2.9, -.9], y: .9, r: .9, spot: [-2.57, -.12], speed: 2.4,
+      pose: (t, e) => { const p = bothPose(t, ease(clamp01(e / .6)), 1.1); p.spine = [-5, 0, 0]; return p; },
+      anim: k => { const up = ease(clamp01(k * 1.6)), out = ease(clamp01(k * 1.6 - .4)); topBox.forEach((m, i) => { m.position.y = topY[i] + .4 * up; m.position.z = topZ[i] + .42 * out; }); } });
+
+    // E at the dashboard: approve the reorder; the two low bars refill and turn green, the alert clears
+    const cRed = new THREE.Color(0xff453a), cGreen = new THREE.Color(0x34c759), low = w.mat(0xff453a, { glow: 1.5 });
+    const alert = w.label('2 SKUs low · reorder?', .35, 2.08, .05, { size: .05, parent: ds, tone: 'raw' }); alert.material.color.set(0xff6b5e);
+    const okay = w.label('reorder sent · all green', .35, 2.08, .05, { size: .05, parent: ds, tone: 'raw' }); okay.material.color.set(0x5fe08a); okay.userData.e.mul = 0;
+    w.use({ label: ['Approve the reorder', 'Reset the demo'], at: [2.55, -1.0], y: 1.6, r: 1.0, speed: 1.5,
+      anim: (k, u, t) => {
+        low.color.lerpColors(cRed, cGreen, k); low.emissive.copy(low.color);
+        for (const [b, h] of bars) {
+          if (h >= .4) continue;
+          const hh = h + (.75 - h) * k, gk = reduceMotion ? 1 : b.scale.y / (h * .6);
+          b.scale.y = hh * .6 * gk; b.position.y = 1.42 + hh * .3 * gk;
+        }
+        alert.userData.e.mul = (1 - k) * (.55 + .45 * Math.abs(Math.sin(t * 2.2))); okay.userData.e.mul = k;
+      } });
   });
 
   // LifeOS HQ: a calm studio. Note cards (the vault) on the left, small agents carrying notes up to a glass dashboard with five coloured tiles.
@@ -1134,7 +1260,8 @@ function makeStage() {
     w.B(3.44, 1.94, .02, 0, 0, -.02, w.mat(0x15151c, { rough: .4 }), dash);
     SELF.forEach((c, i) => { const t = w.B(.56, .5, .012, -1.3 + i * .65, .5, .03, w.mat(c, { glow: .55 }), dash); w.B(.36, .03, .004, -1.36 + i * .65, .62, .04, w.mat(0xffffff, { glow: 1 }), dash);
       w.tick(tt => { t.scale.y = 1 + Math.sin(tt * 1.2 + i) * .03; }); });
-    for (let r = 0; r < 3; r++) { w.B(.06, .06, .006, -1.45, -.08 - r * .2, .035, w.mat(r ? 0x6e6e73 : 0x30d158, { glow: r ? .3 : 1.4 }), dash); w.B(.9 - r * .18, .04, .004, -.9 + -(r * .09), -.08 - r * .2, .035, w.mat(0x9a9aa3, { rough: .6 }), dash); }
+    const checks = [];
+    for (let r = 0; r < 3; r++) { checks.push(w.B(.06, .06, .006, -1.45, -.08 - r * .2, .035, w.mat(r ? 0x6e6e73 : 0x30d158, { glow: r ? .3 : 1.4 }), dash)); w.B(.9 - r * .18, .04, .004, -.9 + -(r * .09), -.08 - r * .2, .035, w.mat(0x9a9aa3, { rough: .6 }), dash); }
     [.5, .8, .35, .9, .6, .7].forEach((h, i) => w.B(.1, .5 * h, .004, .4 + i * .16, -.42 + .25 * h, .035, w.mat(SELF[i % 5], { glow: 1.2 }), dash));
     w.B(1.6, .14, .01, 0, -.8, .035, w.mat(0x3a3a44, { rough: .3 }), dash);
     for (let i = 0; i < 8; i++) w.S(.035, -.63 + i * .18, -.8, .045, w.mat(i === 2 ? 0xbf5af2 : 0xd8d8de, { glow: i === 2 ? 1.6 : .4 }), dash);
@@ -1142,12 +1269,15 @@ function makeStage() {
     // the vault: a stack of note cards on a low table
     const vault = w.group(-1.75, 0, -1.6, w.g, .5);
     w.B(1.0, .04, .6, 0, .7, 0, w.mat(0x8a6a4c, { rough: .55, map: 'wood', rep: 1 }), vault); for (const x of [-.44, .44]) for (const z of [-.24, .24]) w.B(.04, .7, .04, x, .35, z, steel, vault);
-    for (let i = 0; i < 9; i++) w.B(.34, .012, .24, -.2 + (i % 3) * .2 + rnd(i, 4) * .04, .73 + Math.floor(i / 3) * .014, (rnd(i, 9) - .5) * .12, w.mat(0xf4f1ea, { rough: .8 }), vault);
+    const cards = [];
+    for (let i = 0; i < 9; i++) cards.push(w.B(.34, .012, .24, -.2 + (i % 3) * .2 + rnd(i, 4) * .04, .73 + Math.floor(i / 3) * .014, (rnd(i, 9) - .5) * .12, w.mat(0xf4f1ea, { rough: .8 }), vault));
     w.label('vault · markdown notes', -.4, 1.0, 0, { size: .06, parent: vault, tone: 'raw' });
     // agents: small glowing bots carrying a note from the vault up to the dashboard
     const from = new THREE.Vector3(-1.75, 1.0, -1.6), to = new THREE.Vector3(.1, 1.9, -3.2);
+    const bots = [], eyes = [], eyeMat = w.mat(0x111114, { rough: .3 });
     for (let i = 0; i < 3; i++) {
       const bot = w.group(0, 0, 0); w.S(.08, 0, 0, 0, w.mat(SELF[[1, 2, 4][i]], { glow: 1.4 }), bot); w.B(.12, .01, .09, 0, -.1, 0, w.mat(0xf4f1ea, { rough: .8 }), bot);
+      bots.push(bot); for (const s of [-1, 1]) eyes.push(w.S(.016, s * .03, .02, .068, eyeMat, bot));
       w.tick(t => { const u = (t * .16 + i / 3) % 1, k = u * u * (3 - 2 * u); bot.position.lerpVectors(from, to, k); bot.position.y += Math.sin(u * Math.PI) * .9; bot.visible = u < .97; });
     }
     w.line([from, new THREE.Vector3(-.8, 2.5, -2.4), to], w.lineMat(0xbf5af2, .25));
@@ -1158,6 +1288,51 @@ function makeStage() {
     w.B(.6, .02, .4, -1.15, 1.02, .5, w.mat(0xb08a62, { rough: .55, map: 'wood', rep: 1 })); w.B(.34, .016, .23, -1.15, 1.04, .5, alu);
     for (const x of [-.27, .27]) for (const z of [-.17, .17]) w.B(.03, 1.01, .03, -1.15 + x, .505, .5 + z, steel); // desk legs
     drift(w, [['agents write, HQ reads', -1.3, 3.1, -2.4, { size: .085, tone: 'acc' }], ['- [x] Top 3 · ticked in the note', 1.9, 2.6, -2.2, { size: .07 }], ['demo · no real data', 0, 3.5, -3.5, { size: .075 }]], 1.0);
+
+    // E at the glass dashboard: tick the next Top 3 item (after all three, a new day clears them)
+    const chkOn = w.mat(0x30d158, { glow: 1.4 }), chkOff = w.mat(0x6e6e73, { glow: .3 });
+    let ticked = 1;
+    w.use({ label: 'Tick the next Top 3', at: [.1, -3.35], y: 1.75, r: 1.6, once: true,
+      run() { ticked = ticked >= 3 ? 1 : ticked + 1; },
+      anim: (k, u) => {
+        if (u.e > .45) u.label = ticked >= 3 ? 'Start a new day' : 'Tick the next Top 3';
+        checks.forEach((c, r) => { const on = r < ticked && !(r === ticked - 1 && ticked > 1 && u.e < .45); c.material = on ? chkOn : chkOff; c.scale.setScalar(1 + (r === ticked - 1 && ticked > 1 ? .7 * Math.max(0, 1 - Math.abs(u.e - .5) * 3) : 0)); c.scale.x *= .06; c.scale.y *= .06; c.scale.z *= .006; });
+      } });
+
+    // E at the vault table: flip through the note cards (the top cards lift and turn over one by one)
+    const cardY = cards.map(c => c.position.y), notes = ['# Daily note', '# Top 3', '# Ideas'].map(n => { const l = w.label(n, .1, 1.05, .1, { size: .06, parent: vault, tone: 'raw' }); l.userData.e.mul = 0; return l; });
+    w.use({ label: 'Flip through the notes', stop: 'Done reading', hold: true, at: [-1.75, -1.6], y: .8, r: 1.2, spot: [-1.36, -.89],
+      pose: (t, e) => { const p = bothPose(t, ease(clamp01(e / .5)), .82); p.head = [22, 0, 0]; p.shR = [p.shR[0] + Math.sin(e * 5.65) * 5, 0, p.shR[2]]; return p; },
+      anim: (k, u) => {
+        const q = u.e * .9, cur = 6 + Math.floor(q) % 3, f = q % 1;
+        cards.forEach((c, i) => { const go = u.on && i === cur; c.position.y = cardY[i] + (go ? Math.sin(f * Math.PI) * .12 : 0); c.rotation.z = go ? Math.PI * ease(f) : 0; });
+        notes.forEach((l, i) => { l.userData.e.mul = u.on && i === cur - 6 ? k * Math.sin(f * Math.PI) : 0; });
+      } });
+
+    // E under the bots: wave at them; they bob, turn and squint back (they also blink on their own)
+    w.use({ label: 'Wave at the bots', at: [-.8, -2.3], y: 2.2, r: 1.0, once: true, dur: 2.4,
+      pose: t => alive('wave', t),
+      anim: (k, u, t) => {
+        if (reduceMotion) return;
+        const react = u.n ? swing(u.e, 2.6) : 0;
+        bots.forEach((b, i) => { b.position.y += Math.sin(t * 9 + i) * .07 * react; b.rotation.y = Math.sin(t * 6 + i) * .6 * react; });
+        eyes.forEach((e, j) => { const blink = (t + Math.floor(j / 2) * 1.3) % 3.7 < .12 ? .15 : 1; e.scale.y = .016 * Math.min(blink, 1 - .6 * react); });
+      } });
+
+    // E at the phone: check it (the screen wakes up and a notification shows)
+    const scr = w.B(.19, .4, .002, 0, 1.1, .0142, w.mat(0x10101a, { rough: .3, glow: .01 }), ph), cOff = new THREE.Color(0x10101a), cOn = new THREE.Color(0x26324e);
+    const widgets = [w.mat(0x30d158, { glow: .8 }), w.mat(0xff9f0a, { glow: .8 }), w.mat(0x0a84ff, { glow: .8 })];
+    const ping = w.label('3 notes filed by agents', 0, 1.42, .02, { size: .045, parent: ph, tone: 'raw' }); ping.userData.e.mul = 0;
+    w.use({ label: 'Check the phone', stop: 'Put it down', hold: true, at: [1.25, -.9], y: 1.1, r: 1.0, speed: 4,
+      pose: (t, e) => { const p = reachPose(t, ease(clamp01(e / .5)) * .85, 1.12); p.elR = [p.elR[0] - 12 + Math.sin(e * 7) * 5, 0, 0]; p.head = [18, 0, 0]; return p; },
+      anim: k => { scr.material.color.lerpColors(cOff, cOn, k); scr.material.emissive.copy(scr.material.color); scr.material.emissiveIntensity = .01 + 1.2 * k; for (const m of widgets) m.emissiveIntensity = .8 + 1.2 * k; ping.userData.e.mul = k; } });
+
+    // E at the standing desk: open the laptop and type (the lid hinges up at the back edge, then the screen lights)
+    const lid = w.group(-1.15, 1.049, .615); w.B(.34, .008, .23, 0, .006, -.115, alu, lid);
+    const lcd = w.B(.31, .002, .2, 0, .001, -.115, w.mat(0x9fc8ff, { rough: .3, glow: .01 }), lid);
+    w.use({ label: 'Type at the desk', stop: 'Close the laptop', hold: true, at: [-1.15, .5], y: 1.05, r: 1.0, spot: [-1.15, -.16, 0], speed: 2.2,
+      pose: t => alive('typing', t),
+      anim: k => { lid.rotation.x = 1.85 * ease(k); lcd.material.emissiveIntensity = .01 + 1.5 * clamp01(k * 2 - 1); } });
   });
 
   // TANOD: a camera security room. Two cameras, a Pi gateway, and attack packets stopped at a red wall while the feeds keep running.
