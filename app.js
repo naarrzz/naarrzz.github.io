@@ -1017,19 +1017,26 @@ function makeStage() {
     const bottle = w.group(2.2, 0, -1.3);
     for (const o of w.g.children.slice(-3, -1)) { bottle.add(o); o.position.x -= 2.2; o.position.z += 1.3; }
     // E: most of these need free hands, so the dumbbells go down first; the bench presses the ones you carry
-    const free = () => !carry, sqDepth = e => e < 1.1 ? 0 : .75 * wave01(e - 1.1, 2.6, .2);
+    const free = () => !carry, sqDepth = e => e < 1.1 ? 0 : wave01(e - 1.1, 3, .2);
+    // an ass-to-grass back squat: d 0 standing, 1 hips well below the knees. Angles are from straight down; the feet stay flat where they stood
+    const sqGeo = d => {
+      const h = 18 * d, s = 14 * d, c = 8 * d, th = -118 * d, sh = 36 * d;
+      const y = .45 * Math.cos(th * D) + .44 * Math.cos(sh * D) - .89, z = .45 * Math.sin(th * D) + .44 * Math.sin(sh * D);
+      return { h, s, c, th, sh, y, z };
+    };
     w.use({ label: 'Squat the bar', at: [0, -1.8], y: 1.47, r: .9, hold: true, when: free, spot: [0, -1.73, 0], stop: 'Rack the bar',
       pose: (t, e) => {
-        const d = sqDepth(e), g = ease(clamp01(e / .6)), p = squatPose(d, t);
-        p.z = -.18 * d; p.head = [-8 * d, 0, 0];
+        const d = sqDepth(e), g = ease(clamp01(e / .6)), p = alive('relaxed', t), q = sqGeo(d);
+        p.y = q.y; p.z = q.z; p.hips = [q.h, 0, 0]; p.spine = [q.s, 0, 0]; p.chest = [q.c, 0, 0]; p.neck = [0, 0, 0]; p.head = [-30 * d, 0, 0];
+        p.hpL = [q.th - q.h, 0, 14 * d]; p.hpR = [q.th - q.h, 0, -14 * d]; p.knL = p.knR = [q.sh - q.th, 0, 0]; p.anL = p.anR = [-q.sh, 0, 0];
         p.shL = [15 * g, 0, 8 + 32 * g]; p.shR = [15 * g, 0, -8 - 32 * g]; p.elL = [0, 0, 119 * g]; p.elR = [0, 0, -119 * g];
         return p;
       },
       anim: (k, u, t, dt) => { // the bar rides on the upper back, following the hips, back and chest of the squat
         let ty = 1.47, tz = -1.8;
         if (u.on && u.e > .7) {
-          const d = sqDepth(u.e), lift = ease(clamp01((u.e - .7) / .4)), a1 = 10 * d * D, a2 = a1 + 22 * d * D, a3 = a2 + 14 * d * D;
-          const sy = 1 - .4 * d + .12 * Math.cos(a1) + .2 * Math.cos(a2) + .15 * Math.cos(a3), sz = -.18 * d + .12 * Math.sin(a1) + .2 * Math.sin(a2) + .15 * Math.sin(a3);
+          const d = sqDepth(u.e), q = sqGeo(d), lift = ease(clamp01((u.e - .7) / .4)), a1 = q.h * D, a2 = a1 + q.s * D, a3 = a2 + q.c * D;
+          const sy = 1 + q.y + .12 * Math.cos(a1) + .2 * Math.cos(a2) + .15 * Math.cos(a3), sz = q.z + .12 * Math.sin(a1) + .2 * Math.sin(a2) + .15 * Math.sin(a3);
           ty = 1.47 + (sy + .04 - 1.47) * lift; tz = -1.8 + (sz - .08 + .07) * lift;
         }
         const f = 1 - Math.exp(-dt * (reduceMotion ? 60 : 5.5));
