@@ -43,6 +43,7 @@ const out = { x: 0, z: 0, nx: 0, nz: 0 };
 function pushOut(room, x, z) {
   const x0 = x, z0 = z;
   for (const s of room.solid) {
+    if (s.off) continue;
     if (s.length === 3) {
       const dx = x - s[0], dz = z - s[1], d = Math.hypot(dx, dz) || 1e-4, r = s[2] + BODY;
       if (d < r) { x += dx / d * (r - d); z += dz / d * (r - d); }
@@ -125,6 +126,9 @@ const STYLE = `
   .stick.on i { transition: none; opacity: 1; }
 }
 `;
+
+// Turns one solid off or on (a door that swings away, say).
+export function setSolid(id, i, on) { ROOMS[id].solid[i].off = !on; }
 
 export function makeWalk({ fig, J, canvas, hint, isPhone }) {
   /* --- keys --- */

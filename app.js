@@ -2,7 +2,7 @@
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
 import { createPlay } from './play-pose.js?v=6';
-import { makeWalk } from './play-walk.js?v=7';
+import { makeWalk, setSolid } from './play-walk.js?v=8';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -1516,7 +1516,7 @@ function makeStage() {
     const doorGlow = door.children[0].material;
     w.use({ label: ['Close the door', 'Open the door'], at: [0, -3.28], y: 1.2, r: 1.6, spot: [-.75, -2.75], dur: 1.8, speed: 1.4,
       pose: (t, e) => reachPose(t, swing(e, 1.8), 1.05),
-      anim: k => { leaf.rotation.y = -1.1 - (Math.PI - 1.1) * k; lf.scale.x = 1 + .1 * k; lf.position.x = .5 + .05 * k; doorGlow.emissiveIntensity = 1.4 * (1 - .8 * k); spill.scale.x = Math.max(.001, 1 - k); spill.visible = k < .98; } });
+      anim: k => { leaf.rotation.y = -1.1 - (Math.PI - 1.1) * k; lf.scale.x = 1 + .1 * k; lf.position.x = .5 + .05 * k; doorGlow.emissiveIntensity = 1.4 * (1 - .8 * k); spill.scale.x = Math.max(.001, 1 - k); spill.visible = k < .98; setSolid('contact', 0, k < .5); } });
     // a stack of paper on the floor with one plane folded on top
     const stack = w.B(.22, .03, .3, -1.1, .015, -1.5, w.mat(0xfbf8f1, { rough: .85 })); stack.rotation.y = 2.6;
     const toss = w.M(pg, -1.1, .09, -1.5, pm); toss.rotation.order = 'YXZ'; toss.rotation.y = 2.6;
