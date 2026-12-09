@@ -66,6 +66,17 @@ h2.cond{font-size:24px;line-height:1.2;margin:0 0 2px}
 table{width:100%;border-collapse:collapse;font-size:13.5px;margin:.4em 0;display:block;overflow-x:auto}
 th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 th{background:var(--bg)}
+.view{display:flex;gap:6px;margin:0 0 12px}
+.view button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px;font:600 14px var(--ff);cursor:pointer}
+.view button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.ie table{font-size:12.5px} .ie th,.ie td{padding:5px 6px}
+.ie h4{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--accent);margin:14px 0 6px}
+.ie h4:first-child{margin-top:4px}
+.ie dl{display:grid;grid-template-columns:minmax(110px,38%) 1fr;gap:4px 10px;margin:0;font-size:14px}
+.ie dt{color:var(--muted)} .ie dd{margin:0}
+.ie .fs{font-size:14px;margin:6px 0 2px}
+.ie .fs b{color:var(--ink)}
+.ie .hdr{font-size:13px;color:var(--muted);margin:0 0 8px}
 .pager{display:flex;gap:8px;margin-top:14px}
 .pager button,.btn{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px;font:600 14px var(--ff);cursor:pointer}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -108,7 +119,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 16px 30p
     <div id="cardList">
       <div class="card intro">
         <p><b>How to use:</b> open a case, switch to <b>Recall</b>, and say each section out loud before tapping it open. That's the same flow as the oral revalida.</p>
-        <p class="muted" style="font-size:13px;margin:0">Each case has 10 sections, from definition to prognosis, with the book and page it came from.</p>
+        <p class="muted" style="font-size:13px;margin:0">Each case has two parts: the <b>medical background</b> (10 sections with book and page sources) and a <b>sample IE case</b> (a simple hypothetical patient in the IE format).</p>
       </div>
       <div class="chips" id="groupChips"></div>
       <div class="list" id="condList"></div>
@@ -131,7 +142,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 16px 30p
 </main>
 <footer>Based on Magee (Orthopedic Physical Assessment), O'Sullivan (Physical Rehabilitation), Kisner (Therapeutic Exercise) and Brunnstrom (Clinical Kinesiology). A study aid, not a substitute for the textbooks.</footer>
 
-<script src="data.js"></script>
+<script src="data.js?v=2"></script>
+<script src="ie.js?v=2"></script>
 <script>
 const $ = s => document.querySelector(s);
 const store = {
@@ -150,7 +162,7 @@ function showTab(t){
 
 /* ---------- cases ---------- */
 const groups = ["All", ...new Set(CONDITIONS.map(c => c.group))];
-let group = "All", mode = store.get("mode", "read"), current = -1;
+let group = "All", mode = store.get("mode", "read"), current = -1, view = "bg";
 function renderChips(){
   $("#groupChips").innerHTML = groups.map(g => `<button class="chip ${g===group?"on":""}" data-g="${g}">${g}</button>`).join("");
   document.querySelectorAll("#groupChips .chip").forEach(b => b.onclick = () => { group = b.dataset.g; renderChips(); renderList(); });
@@ -171,14 +183,17 @@ function openCase(i){
     </div>
     <h2 class="cond">${c.name}</h2>
     <p class="aka">${c.aka}</p>
+    <div class="view"><button data-v="bg" class="${view==="bg"?"on":""}">Medical background</button><button data-v="ie" class="${view==="ie"?"on":""}">Sample IE case</button></div>
+    ${view === "bg" ? `
     ${c.thin ? `<div class="thin">Heads up: ${c.src}</div>` : `<div class="src">Source: ${c.src}</div>`}
     ${SECTIONS.map(([k,label],n) => `
-      <div class="sec ${open?"open":""}"><button><span class="n">${n+1}</span>${label}<span class="chev">›</span></button><div class="body">${c[k]}</div></div>`).join("")}
+      <div class="sec ${open?"open":""}"><button><span class="n">${n+1}</span>${label}<span class="chev">›</span></button><div class="body">${c[k]}</div></div>`).join("")}` : renderIE(c.id, open)}
     <div class="pager">
       <button id="prevBtn" ${i===0?"disabled":""}>‹ Previous</button>
       <button id="quizThis">Quiz this case</button>
       <button id="nextBtn" ${i===CONDITIONS.length-1?"disabled":""}>Next ›</button>
     </div>`;
+  document.querySelectorAll("#cardView .view button").forEach(b => b.onclick = () => { view = b.dataset.v; openCase(i); });
   document.querySelectorAll("#cardView .sec>button").forEach(b => b.onclick = () => b.parentElement.classList.toggle("open"));
   document.querySelectorAll("#cardView .mode button").forEach(b => b.onclick = () => { mode = b.dataset.m; store.set("mode", mode); openCase(i); });
   $("#backBtn").onclick = closeCase;
@@ -194,6 +209,52 @@ function closeCase(){
   $("#cardView").classList.add("hidden");
   $("#cardList").classList.remove("hidden");
   history.replaceState(null, "", location.pathname);
+}
+
+/* ---------- IE case ---------- */
+const tbl = (head, rows) => `<table><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</table>`;
+const fs = (f, s) => (f ? `<p class="fs"><b>Findings:</b> ${f}</p>` : "") + (s ? `<p class="fs"><b>Significance:</b> ${s}</p>` : "");
+const ul = a => `<ul>${a.map(x => `<li>${x}</li>`).join("")}</ul>`;
+const ol = a => `<ol>${a.map(x => `<li>${x}</li>`).join("")}</ol>`;
+function renderIE(id, open){
+  const d = IE[id]; if (!d) return "";
+  const g = d.gen, S = d.s, O = d.o, A = d.a, P = d.p;
+  const gen = [["Pt. initials", g.initials], ["Age", g.age], ["Gender", g.gender], ["Address", g.address], ["Civil status", g.civil], ["Nationality", COMMON.nationality], ["Handedness", g.hand], ["Height", g.ht], ["Weight", g.wt], ["BMI", g.bmi], ["Occupation", g.occ], ["Religion", COMMON.religion], ["Referring unit", g.unit], ["Referring MD", g.refMD], ["Rehab MD", COMMON.rehabMD], ["Date of consultation", g.consult], ["Date of referral", g.referral], ["Date of IE", g.ie], ["Type of patient", g.type], ["Informant / reliability", COMMON.informant], ["Diagnosis", `<b>${g.dx}</b>`]];
+  const blocks = [
+    ["General Information", `<p class="hdr">${COMMON.hospital}</p><dl>${gen.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`],
+    ["S: Subjective", `
+      <h4>C/C</h4><p>${S.cc}</p>
+      <h4>Pt goal</h4><p>${S.goal}</p>
+      <h4>HPI</h4><p>${S.hpi}</p>
+      <h4>Ancillary procedures</h4>${tbl(["Procedure","Date","Location","Results"], S.anc)}
+      <h4>Drug Hx</h4>${tbl(["Medication","Dosage / route","Frequency","Indication","Adverse effects"], S.drugs)}
+      <h4>PMHx</h4><p>${S.pmhx}</p>
+      <h4>FMHx</h4>${tbl(["Condition","Father","Mother"], S.fmhx)}
+      <h4>PSEHx</h4><p>${S.psehx}</p>`],
+    ["O: Objective", `
+      <h4>Vital signs</h4>${tbl(["","Before","During","After"], O.vs.rows)}${fs(O.vs.f, O.vs.s)}
+      <h4>Observation / inspection</h4>${ul(O.oi)}
+      <h4>Palpation</h4>${ul(O.palp)}
+      ${O.rom ? `<h4>ROM: ${O.rom.title}</h4><p class="hdr">All major joints were grossly assessed and found WNL except the following:</p>${tbl(["Motion","Normal","AROM","Diff.","PROM","Diff.","End feel"], O.rom.rows)}${O.rom.note ? `<p class="note">${O.rom.note}</p>` : ""}${fs(O.rom.f, O.rom.s)}` : ""}
+      ${O.mmt ? `<h4>MMT</h4><p class="hdr">All major muscles were grossly assessed and graded 5/5 except the following:</p>${tbl(["Muscle group","Grade"], O.mmt.rows)}${O.mmt.note ? `<p class="note">${O.mmt.note}</p>` : ""}${fs(O.mmt.f, O.mmt.s)}` : ""}
+      ${O.st && O.st.length ? `<h4>Special tests</h4>${tbl(["Test","Procedure","(N) findings","Result"], O.st)}` : ""}
+      ${(O.extra||[]).map(x => `<h4>${x.h}</h4>${x.table ? tbl(x.table.head, x.table.rows) : ""}${x.list ? ul(x.list) : ""}${fs(x.f, x.s)}`).join("")}
+      <h4>Outcome measures</h4>${ul(O.om)}`],
+    ["A: Assessment", `
+      <h4>PT impression</h4><p>${A.imp}</p>
+      <h4>Rehab potential: ${A.rp}</h4>${tbl(["Positive","Negative"], Array.from({length: Math.max(A.pos.length, A.neg.length)}, (_, k) => [A.pos[k]||"", A.neg[k]||""]))}
+      <h4>Problem list (priority on top)</h4>${ol(A.prob)}
+      <h4>STG (priority on top)</h4>${ol(A.stg)}
+      <h4>LTG</h4><p>${A.ltg}</p>`],
+    ["P: Plan", `
+      <h4>Precautions</h4>${ul(P.prec)}
+      <h4>PT management (in sequence)</h4>${ol(P.mgmt)}
+      <h4>Home exercise program</h4>${ol(P.hep)}
+      <h4>Patient education</h4>${ul(P.edu)}
+      <p class="note" style="margin-top:12px">Assessed by: ______________, SPT · Date: ${g.ie}</p>`],
+  ];
+  return `<div class="src">Hypothetical patient. End feel uses only hard, firm, soft and empty. Sections that don't apply to this case are left out.</div>` +
+    blocks.map(([h, body], n) => `<div class="sec ie ${open?"open":""}"><button><span class="n">${n+1}</span>${h}<span class="chev">›</span></button><div class="body">${body}</div></div>`).join("");
 }
 
 /* ---------- quiz ---------- */
