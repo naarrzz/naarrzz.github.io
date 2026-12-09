@@ -2,7 +2,7 @@
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
 import { createPlay } from './play-pose.js?v=6';
-import { makeWalk, setSolid } from './play-walk.js?v=10';
+import { makeWalk, setSolid } from './play-walk.js?v=11';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -1036,7 +1036,7 @@ function makeStage() {
     const treePlates = w.g.children.slice(-8);
     [[-1.9, -3.2, .16], [-1.55, -3.3, .13]].forEach(([x, z, r]) => { w.S(r, x, r, z, rubber); const hd = w.M(new THREE.TorusGeometry(r * .62, r * .16, 8, 16), x, r * 1.75, z, rubber); hd.rotation.y = .5; });
     const kbs = [w.g.children.slice(-4, -2), w.g.children.slice(-2)];
-    const BOX = .76; w.B(.42, BOX, .42, 2.2, BOX / 2, -1.3, w.mat(0x9a7350, { rough: .7, map: 'wood', rep: 1 })); // a tall plyo box, the bottle sits on top
+    const BOX = 0; // the bottle stands on the floor
     w.C(.04, .22, 2.2, BOX + .11, -1.3, w.mat(0x2f6fdf, { rough: .4 })); w.C(.025, .04, 2.2, BOX + .24, -1.3, w.mat(0xffffff));
     const bottle = w.group(2.2, BOX, -1.3);
     for (const o of w.g.children.slice(-3, -1)) { bottle.add(o); o.position.x -= 2.2; o.position.y -= BOX; o.position.z += 1.3; }
@@ -1136,16 +1136,16 @@ function makeStage() {
         pose: (t, e) => { const d = dip(e), p = squatPose(d, t); p.shL = [-40 * d - 25 * (1 - d), 0, -8]; p.shR = [-40 * d - 25 * (1 - d), 0, 8]; return p; },
         anim: (k, u) => { const up = u.e > .9 && u.e < 2.6 ? 1 - dip(u.e) : 0; ball.position.y = r + lift * up; hnd.position.y = r * 1.75 + lift * up; } });
     });
-    // the water bottle: reach for it on the box, bring it to the mouth, drink, put it back. The bottle rides the right hand the whole time
+    // the water bottle: squat down for it on the floor, bring it to the mouth, drink, put it back. The bottle rides the right hand the whole time
     const hW = new THREE.Vector3(), mW = new THREE.Vector3(), bUp = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), bQ = new THREE.Quaternion(), iQ = new THREE.Quaternion(), dUp = new THREE.Vector3();
-    const dn = e => e < .45 ? ease(e / .45) : e < .55 ? 1 : e < 1 ? 1 - ease((e - .55) / .45) : e < 2.55 ? 0 : e < 3 ? ease((e - 2.55) / .45) : e < 3.1 ? 1 : 1 - ease(clamp01((e - 3.1) / .4)); // squat down to it
-    const sip = e => e < 1 ? 0 : e < 1.4 ? ease((e - 1) / .4) : e < 2.2 ? 1 : e < 2.55 ? 1 - ease((e - 2.2) / .35) : 0; // 0 at the side, 1 at the mouth
-    const tip = e => clamp01((e - 1.25) / .25) * clamp01((2.3 - e) / .25); // tilted up while drinking
-    const GRIP = .17, gW = new THREE.Vector3();
-    w.use({ label: 'Drink some water', at: [2.2, -1.3], y: .95, r: .9, once: true, freeHands: true, dur: 3.5, spot: [2.2, -.92, Math.PI],
-      pose: (t, e) => { // the right hand is solved in the chest's frame: onto the bottle on the box, down by the side, then up to the mouth
-        const d = dn(e), s = sip(e), k = tip(e), p = reachPose(t, d, .75);
-        p.spine = [p.spine[0] + 15 * d, 0, 0]; p.head = [p.head[0] - 20 * k, 0, 0]; p.neck = [-8 * k, 0, 0];
+    const dn = e => e < .5 ? ease(e / .5) : e < .95 ? 1 : e < 1.35 ? 1 - ease((e - .95) / .4) : e < 2.7 ? 0 : e < 3.15 ? ease((e - 2.7) / .45) : e < 3.6 ? 1 : 1 - ease(clamp01((e - 3.6) / .4)); // squat down to it (held at the bottom so the hand gets there)
+    const sip = e => e < 1.3 ? 0 : e < 1.7 ? ease((e - 1.3) / .4) : e < 2.35 ? 1 : e < 2.7 ? 1 - ease((e - 2.35) / .35) : 0; // 0 at the side, 1 at the mouth
+    const tip = e => clamp01((e - 1.55) / .25) * clamp01((2.45 - e) / .25); // tilted up while drinking
+    const GRIP = .17, SPINE = 20, gW = new THREE.Vector3();
+    w.use({ label: 'Drink some water', at: [2.2, -1.3], y: .25, r: .8, once: true, freeHands: true, dur: 4, spot: [2.2, -1.0, Math.PI],
+      pose: (t, e) => { // squat down; the right hand is solved in the chest's frame: onto the bottle on the floor, down by the side, then up to the mouth
+        const d = dn(e), s = sip(e), k = tip(e), p = squatPose(d, t);
+        p.spine = [p.spine[0] + SPINE * d, 0, 0]; p.y -= .11 * d; // all the way down, feet flat on the floor p.head = [p.head[0] - 20 * k, 0, 0]; p.neck = [-8 * k, 0, 0];
         gW.set(2.2, BOX + GRIP, -1.3); bottle.parent.localToWorld(gW); J.chest.worldToLocal(gW);
         const low = aV(-.25, -.42, .26), T = s > 0 ? low.lerp(aV(-.04, .3 + .04 * k, .3), s) : low.lerp(gW, d);
         const a = armIK(aV(-.245, .15, 0), T, aV(-1, -.5, -.2), aV(1, 0, 0));
@@ -1153,7 +1153,7 @@ function makeStage() {
         return p;
       },
       anim: (k, u) => {
-        const e = u.e, grab = clamp01((e - .42) / .1), let_ = clamp01((e - 3) / .1), held = grab * (1 - let_);
+        const e = u.e, grab = clamp01((e - .8) / .15), let_ = clamp01((e - 3.45) / .18), held = grab * (1 - let_);
         if (held <= 0) { bottle.position.set(2.2, BOX, -1.3); bottle.quaternion.identity(); return; }
         J.handR.getWorldPosition(hW); J.head.getWorldPosition(mW);
         bottle.parent.getWorldQuaternion(iQ).invert();
