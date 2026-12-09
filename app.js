@@ -2,7 +2,7 @@
 // (bones and joints). Each section of the site gives it a pose and its own 3D world.
 import * as THREE from './vendor/three.module.min.js';
 import { createPlay } from './play-pose.js?v=6';
-import { makeWalk, setSolid } from './play-walk.js?v=9';
+import { makeWalk, setSolid } from './play-walk.js?v=10';
 
 const D = Math.PI / 180;
 const $ = (s, el = document) => el.querySelector(s);
@@ -694,6 +694,19 @@ function makeStage() {
   const clamp01 = x => Math.max(0, Math.min(1, x));
   // a short reach out and back over dur seconds (0 to 1 to 0)
   const swing = (e, dur) => Math.pow(Math.sin(Math.PI * clamp01(e / dur)), .6);
+  // a two-bone arm solver: S shoulder, T where the hand goes, both in the figure's own frame (torso upright); the elbow goes toward pole, the palm faces palm
+  const aV = (x, y, z) => new THREE.Vector3(x, y, z), aQ = new THREE.Quaternion(), aE = new THREE.Euler(), aM = new THREE.Matrix4();
+  const armIK = (S, T, pole, palm) => {
+    const v = T.clone().sub(S), a = .3, b = .325, d = Math.max(.08, Math.min(v.length(), a + b - .002)), dir = v.normalize();
+    const A = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
+    const pp = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
+    const u = dir.clone().multiplyScalar(Math.cos(A)).addScaledVector(pp, Math.sin(A)), f = dir.clone().multiplyScalar(d).addScaledVector(u, -a).normalize();
+    const z = f.clone().addScaledVector(u, -f.dot(u)); if (z.lengthSq() < 1e-8) z.copy(pp); z.normalize();
+    const y = u.clone().negate(), x = aV(0, 0, 0).crossVectors(y, z), ang = Math.acos(Math.max(-1, Math.min(1, f.dot(u))));
+    aQ.setFromRotationMatrix(aM.makeBasis(x, y, z)); aE.setFromQuaternion(aQ, 'XYZ');
+    const zh = z.clone().multiplyScalar(Math.cos(ang)).addScaledVector(u, -Math.sin(ang));
+    return [[aE.x / D, aE.y / D, aE.z / D], [-ang / D, 0, 0], [0, Math.atan2(x.dot(palm), zh.dot(palm)) / D, 0]];
+  };
   // one arm reaching forward to height h (metres off the floor), k 0 to 1; low targets bend the knees and back
   function reachPose(t, k, h = 1.1, side = 'R') {
     const p = alive('relaxed', t), s = side === 'R' ? -1 : 1, low = clamp01((.9 - h) / .7);
@@ -752,18 +765,26 @@ function makeStage() {
   }
 
   /* --- worlds: one solid, lit 3D set per section. The figure stands on each world's floor. --- */
-  function makeLabel(text, { size = .15, bg = null, sans = false, weight = 500 } = {}) {
-    const lines = text.split('\n'), fs = 40, pad = bg ? 22 : 6, lh = fs * 1.32;
+  // flat: a plane that stays on its surface (readable from the side) instead of a sprite that turns to the camera;
+  // fit: the longest text it will ever show, so s.userData.setText can redraw it at the same size
+  function makeLabel(text, { size = .15, bg = null, sans = false, weight = 500, flat = false, fit = null } = {}) {
+    const fs = 40, pad = bg ? 22 : 6, lh = fs * 1.32;
     const c = document.createElement('canvas'), x = c.getContext('2d');
     const f = `${weight} ${fs}px ${sans ? '-apple-system, "Segoe UI", Roboto, sans-serif' : 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'}`;
     x.font = f;
-    const wpx = Math.ceil(Math.max(...lines.map(l => x.measureText(l).width))) + pad * 2, hpx = Math.ceil(lines.length * lh) + pad * 2;
-    c.width = wpx; c.height = hpx; x.font = f; x.textBaseline = 'top';
-    if (bg) { x.fillStyle = bg; x.beginPath(); x.roundRect(0, 0, wpx, hpx, 20); x.fill(); }
-    x.fillStyle = '#fff'; lines.forEach((l, i) => x.fillText(l, pad, pad + i * lh + 5));
+    const size0 = (fit || text).split('\n'), wpx = Math.ceil(Math.max(...size0.map(l => x.measureText(l).width))) + pad * 2, hpx = Math.ceil(size0.length * lh) + pad * 2;
+    c.width = wpx; c.height = hpx;
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    const h = size * hpx / fs; s.scale.set(h * wpx / hpx, h, 1);
+    const draw = t => {
+      x.clearRect(0, 0, wpx, hpx); x.font = f; x.textBaseline = 'top'; x.textAlign = fit ? 'center' : 'left';
+      if (bg) { x.fillStyle = bg; x.beginPath(); x.roundRect(0, 0, wpx, hpx, 20); x.fill(); }
+      x.fillStyle = '#fff'; t.split('\n').forEach((l, i) => x.fillText(l, fit ? wpx / 2 : pad, pad + i * lh + 5));
+      tex.needsUpdate = true;
+    };
+    draw(text);
+    const s = flat ? new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }))
+      : new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    const h = size * hpx / fs; s.scale.set(h * wpx / hpx, h, 1); s.userData.setText = draw;
     return s;
   }
   const worlds = {}, WHITE = new THREE.Color(0xffffff);
@@ -1015,9 +1036,10 @@ function makeStage() {
     const treePlates = w.g.children.slice(-8);
     [[-1.9, -3.2, .16], [-1.55, -3.3, .13]].forEach(([x, z, r]) => { w.S(r, x, r, z, rubber); const hd = w.M(new THREE.TorusGeometry(r * .62, r * .16, 8, 16), x, r * 1.75, z, rubber); hd.rotation.y = .5; });
     const kbs = [w.g.children.slice(-4, -2), w.g.children.slice(-2)];
-    w.C(.04, .22, 2.2, .11, -1.3, w.mat(0x2f6fdf, { rough: .4 })); w.C(.025, .04, 2.2, .24, -1.3, w.mat(0xffffff));
-    const bottle = w.group(2.2, 0, -1.3);
-    for (const o of w.g.children.slice(-3, -1)) { bottle.add(o); o.position.x -= 2.2; o.position.z += 1.3; }
+    const BOX = .76; w.B(.42, BOX, .42, 2.2, BOX / 2, -1.3, w.mat(0x9a7350, { rough: .7, map: 'wood', rep: 1 })); // a tall plyo box, the bottle sits on top
+    w.C(.04, .22, 2.2, BOX + .11, -1.3, w.mat(0x2f6fdf, { rough: .4 })); w.C(.025, .04, 2.2, BOX + .24, -1.3, w.mat(0xffffff));
+    const bottle = w.group(2.2, BOX, -1.3);
+    for (const o of w.g.children.slice(-3, -1)) { bottle.add(o); o.position.x -= 2.2; o.position.y -= BOX; o.position.z += 1.3; }
     // E: most of these need free hands, so the dumbbells go down first; the bench presses the ones you carry
     const free = () => !carry, sqDepth = e => e < 1.1 ? 0 : wave01(e - 1.1, 3, .2);
     // an ass-to-grass back squat: d 0 standing, 1 hips well below the knees. Angles are from straight down; the feet stay flat where they stood
@@ -1025,19 +1047,6 @@ function makeStage() {
       const h = 18 * d, s = 14 * d, c = 8 * d, th = -118 * d, sh = 36 * d;
       const y = .45 * Math.cos(th * D) + .44 * Math.cos(sh * D) - .89, z = .45 * Math.sin(th * D) + .44 * Math.sin(sh * D);
       return { h, s, c, th, sh, y, z };
-    };
-    // a two-bone arm solver: S shoulder, T where the hand goes, both in the figure's own frame (torso upright); the elbow goes toward pole, the palm faces palm
-    const aV = (x, y, z) => new THREE.Vector3(x, y, z), aQ = new THREE.Quaternion(), aE = new THREE.Euler(), aM = new THREE.Matrix4();
-    const armIK = (S, T, pole, palm) => {
-      const v = T.clone().sub(S), a = .3, b = .325, d = Math.max(.08, Math.min(v.length(), a + b - .002)), dir = v.normalize();
-      const A = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
-      const pp = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
-      const u = dir.clone().multiplyScalar(Math.cos(A)).addScaledVector(pp, Math.sin(A)), f = dir.clone().multiplyScalar(d).addScaledVector(u, -a).normalize();
-      const z = f.clone().addScaledVector(u, -f.dot(u)); if (z.lengthSq() < 1e-8) z.copy(pp); z.normalize();
-      const y = u.clone().negate(), x = aV(0, 0, 0).crossVectors(y, z), ang = Math.acos(Math.max(-1, Math.min(1, f.dot(u))));
-      aQ.setFromRotationMatrix(aM.makeBasis(x, y, z)); aE.setFromQuaternion(aQ, 'XYZ');
-      const zh = z.clone().multiplyScalar(Math.cos(ang)).addScaledVector(u, -Math.sin(ang));
-      return [[aE.x / D, aE.y / D, aE.z / D], [-ang / D, 0, 0], [0, Math.atan2(x.dot(palm), zh.dot(palm)) / D, 0]];
     };
     // the back squat: face the rack, dip under the bar, stand it up, walk back 3 steps, squat until E, then walk it back in and rack it
     const SQ_Z = -1.88, WALK = .72, IN = 1.2, OUT = 1.65, REPS = IN + OUT + .2, LEAVE = 2.7;
@@ -1127,16 +1136,33 @@ function makeStage() {
         pose: (t, e) => { const d = dip(e), p = squatPose(d, t); p.shL = [-40 * d - 25 * (1 - d), 0, -8]; p.shR = [-40 * d - 25 * (1 - d), 0, 8]; return p; },
         anim: (k, u) => { const up = u.e > .9 && u.e < 2.6 ? 1 - dip(u.e) : 0; ball.position.y = r + lift * up; hnd.position.y = r * 1.75 + lift * up; } });
     });
-    // the water bottle: crouch, bring it up, drink, put it back
-    const sip = e => e < .7 ? 0 : e < 1.3 ? ease((e - .7) / .6) : e < 2.4 ? 1 : 1 - ease(clamp01((e - 2.4) / .7));
-    w.use({ label: 'Drink some water', at: [2.2, -1.3], y: .25, r: .7, once: true, freeHands: true, dur: 3.3, spot: [2.2, -1.08, Math.PI],
-      pose: (t, e) => {
-        if (e < .7 || (e > 2.4 && e < 3.1)) return reachPose(t, e < .7 ? ease(clamp01(e / .5)) : 1, .25);
-        const p = alive('relaxed', t); if (e >= 3.1) return p;
-        p.shR = [-55, 0, 10]; p.elR = [-120, 0, 0]; p.head = [-22 * clamp01((e - 1.3) / .3) * clamp01((2.4 - e) / .3), 0, 0];
+    // the water bottle: reach for it on the box, bring it to the mouth, drink, put it back. The bottle rides the right hand the whole time
+    const hW = new THREE.Vector3(), mW = new THREE.Vector3(), bUp = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), bQ = new THREE.Quaternion(), iQ = new THREE.Quaternion(), dUp = new THREE.Vector3();
+    const dn = e => e < .45 ? ease(e / .45) : e < .55 ? 1 : e < 1 ? 1 - ease((e - .55) / .45) : e < 2.55 ? 0 : e < 3 ? ease((e - 2.55) / .45) : e < 3.1 ? 1 : 1 - ease(clamp01((e - 3.1) / .4)); // squat down to it
+    const sip = e => e < 1 ? 0 : e < 1.4 ? ease((e - 1) / .4) : e < 2.2 ? 1 : e < 2.55 ? 1 - ease((e - 2.2) / .35) : 0; // 0 at the side, 1 at the mouth
+    const tip = e => clamp01((e - 1.25) / .25) * clamp01((2.3 - e) / .25); // tilted up while drinking
+    const GRIP = .17, gW = new THREE.Vector3();
+    w.use({ label: 'Drink some water', at: [2.2, -1.3], y: .95, r: .9, once: true, freeHands: true, dur: 3.5, spot: [2.2, -.92, Math.PI],
+      pose: (t, e) => { // the right hand is solved in the chest's frame: onto the bottle on the box, down by the side, then up to the mouth
+        const d = dn(e), s = sip(e), k = tip(e), p = reachPose(t, d, .75);
+        p.spine = [p.spine[0] + 15 * d, 0, 0]; p.head = [p.head[0] - 20 * k, 0, 0]; p.neck = [-8 * k, 0, 0];
+        gW.set(2.2, BOX + GRIP, -1.3); bottle.parent.localToWorld(gW); J.chest.worldToLocal(gW);
+        const low = aV(-.25, -.42, .26), T = s > 0 ? low.lerp(aV(-.04, .3 + .04 * k, .3), s) : low.lerp(gW, d);
+        const a = armIK(aV(-.245, .15, 0), T, aV(-1, -.5, -.2), aV(1, 0, 0));
+        p.shR = a[0]; p.elR = a[1]; p.wrR = a[2];
         return p;
       },
-      anim: (k, u) => { bottle.position.y = 1.38 * sip(u.e); bottle.rotation.x = u.e > 1.3 ? 1.25 * swing(u.e - 1.3, 1.1) : 0; } });
+      anim: (k, u) => {
+        const e = u.e, grab = clamp01((e - .42) / .1), let_ = clamp01((e - 3) / .1), held = grab * (1 - let_);
+        if (held <= 0) { bottle.position.set(2.2, BOX, -1.3); bottle.quaternion.identity(); return; }
+        J.handR.getWorldPosition(hW); J.head.getWorldPosition(mW);
+        bottle.parent.getWorldQuaternion(iQ).invert();
+        const d = tip(e); dUp.copy(mW).sub(hW).setY(0).normalize().addScaledVector(Y, -.35).normalize(); // drinking: the cap points back at the mouth, the base up
+        bUp.copy(Y).lerp(dUp, d).normalize().applyQuaternion(iQ);
+        bQ.setFromUnitVectors(Y, bUp);
+        bottle.parent.worldToLocal(hW); hW.addScaledVector(bUp, -GRIP); // the hand holds it near the top
+        bottle.position.set(2.2, BOX, -1.3).lerp(hW, held); bottle.quaternion.identity().slerp(bQ, held);
+      } });
     drift(w, [['strict rep', -1.5, 2.7, -1.6, { size: .085, tone: 'acc' }], ['elbow 47° → rep', 1.6, 2.9, -1.6, { size: .085 }], ['on-device · nothing uploaded', 0, 3.1, -3.4, { size: .08 }]], 1.0);
   });
 
@@ -1178,7 +1204,16 @@ function makeStage() {
     // E: sit and work, the lamp, the mug, the books, the clock, the planner, the blinds, and the things by the wall
     const scrMat = scr.material, focus = w.label('Work · 1h 25m focused', 0, 1.25, -.1, { size: .06, tone: 'acc', parent: desk }); focus.userData.e.mul = 0;
     w.use({ label: 'Sit and type', at: [2.212, -1.873], y: .9, r: .85, hold: true, spot: [2.212, -1.873, 2.6416], stop: 'Stand up',
-      pose: t => { const p = sitPose(t), q = alive('typing', t); p.shL = q.shL; p.shR = q.shR; p.elL = q.elL; p.elR = q.elR; p.head = q.head; p.chest = q.chest; return p; },
+      pose: (t, e) => { // hands rest on the keyboard (solved onto it), fingers tapping in turn
+        const p = sitPose(t), k = ease(clamp01(e / .6)); p.spine = p.chest = [0, 0, 0]; p.neck = [8 * k, 0, 0]; p.head = [14 * k, 0, 0];
+        for (const sd of [1, -1]) {
+          const n = sd > 0 ? 'L' : 'R', tap = .012 * Math.max(0, Math.sin(t * 13 + (sd > 0 ? 0 : 1.9))) * k;
+          const S = aV(sd * .245, 1.47 + p.y, 0), rest = aV(sd * .3, .62, .12), key = aV(sd * .1, .815 + tap, .5);
+          const a = armIK(S, rest.lerp(key, k), aV(sd, -.6, -.3), aV(0, -1, 0));
+          p['sh' + n] = a[0]; p['el' + n] = a[1]; p['wr' + n] = a[2];
+        }
+        return p;
+      },
       anim: (k, u, t) => { scrMat.emissiveIntensity = 1.6 + .9 * k + (k > .5 ? .08 * Math.sin(t * 9) : 0); focus.userData.e.mul = k; } });
     bulb.material = w.mat(0xffe2a9, { glow: 3 });
     const bulbMat = bulb.material, lampLight = new THREE.PointLight(0xffd58a, 1.5, 2.6, 2); lampLight.position.set(-.3, 1.05, -.15); lampLight.castShadow = false; desk.add(lampLight);
@@ -1258,9 +1293,13 @@ function makeStage() {
     const rug = w.C(1.5, .012, 0, .006, -.2, w.mat(0x1f4a41, { rough: 1, map: 'velvet', rep: 3 }), { seg: 48 }); rug.castShadow = false;
     // the dashboard: total on top, a tile per account, money in and out under them
     const dash = w.group(-.85, 2.1, -3.52); w.B(2.5, 1.86, .06, 0, 0, 0, dark, dash); w.B(2.4, 1.76, .02, 0, 0, .03, w.mat(0x0b0d10, { rough: .35 }), dash);
-    w.B(2.2, .36, .02, 0, .62, .045, w.mat(0x23262b, { rough: .6 }), dash); w.label('Total net worth', -.62, .7, .08, { tone: 'raw', size: .06, sans: true, parent: dash, o: .7 }); w.label('\u20b151,354', -.66, .57, .08, { tone: 'raw', size: .12, sans: true, weight: 700, parent: dash, o: 1 });
-    const accs = [['Cash', 0x2c8a4b, -.75, .2], ['Wallet', 0x2f6fff, 0, .2], ['Savings', 0xc4283a, .75, .2], ['Bank', 0xe8650f, -.75, -.18], ['Loan', 0x676b7c, 0, -.18], ['Dollars', 0x6d4bd0, .75, -.18]];
-    const tiles = accs.map(([name, col, x, y]) => { const t = w.B(.7, .33, .03, x, y, .05, w.mat(col, { rough: .55, glow: .25 }), dash); w.label(name, x, y, .09, { tone: 'raw', size: .075, sans: true, weight: 700, parent: dash, o: 1 }); return t; });
+    w.B(2.2, .36, .02, 0, .62, .045, w.mat(0x23262b, { rough: .6 }), dash); w.label('Total net worth', -.62, .7, .065, { tone: 'raw', size: .06, sans: true, flat: true, parent: dash, o: .7 });
+    // the labels lie flat on the screen, so they still read when the camera swings to the side
+    const peso = n => (n < 0 ? '-' : '') + '\u20b1' + Math.abs(n).toLocaleString('en-US');
+    const accs = [['Cash', 0x2c8a4b, -.75, .2, 2150], ['Wallet', 0x2f6fff, 0, .2, 4820], ['Savings', 0xc4283a, .75, .2, 12400], ['Bank', 0xe8650f, -.75, -.18, 38900], ['Loan', 0x676b7c, 0, -.18, -9000], ['Dollars', 0x6d4bd0, .75, -.18, 2084]];
+    let netWorth = accs.reduce((a, c) => a + c[4], 0), savings = accs[2][4];
+    const netL = w.label(peso(netWorth), -.6, .57, .065, { tone: 'raw', size: .12, sans: true, weight: 700, flat: true, fit: '\u20b1999,999', parent: dash, o: 1 });
+    const tiles = accs.map(([name, col, x, y, amt]) => { const t = w.B(.7, .33, .03, x, y, .05, w.mat(col, { rough: .55, glow: .25 }), dash); w.label(name, x, y + .065, .07, { tone: 'raw', size: .07, sans: true, weight: 700, flat: true, parent: dash, o: 1 }); t.userData.amt = w.label(peso(amt), x, y - .06, .07, { tone: 'raw', size: .06, sans: true, flat: true, fit: '-\u20b199,999', parent: dash, o: .85 }); return t; });
     for (let i = 0; i < 6; i++) { const a = .16 + rnd(i, 4) * .22, b = .08 + rnd(i, 7) * .16, x = -.92 + i * .365; w.B(.1, a, .02, x, -.8 + a / 2, .05, w.mat(0x30d158, { glow: .8 }), dash); w.B(.1, b, .02, x + .12, -.8 + b / 2, .05, w.mat(0xff5f57, { glow: .8 }), dash); }
     // coins hop from one account to another, and the tile they land on gives a small push
     const hops = [[0, 1], [2, 4], [3, 1], [5, 2]].map(([a, b], i) => ({ a: accs[a], b: accs[b], to: tiles[b], off: i / 4, c: w.C(.055, .018, accs[a][2], accs[a][3], .2, gold, { axis: 'z', parent: dash, seg: 24 }) }));
@@ -1289,7 +1328,7 @@ function makeStage() {
     const greenM = w.mat(0x30d158, { glow: .8 }), redM = w.mat(0xff5f57, { glow: .8 }), bars = dash.children.filter(o => o.material === greenM || o.material === redM);
     const barH = (b, n) => { const i = b.userData.i, g = b.material === greenM; return n ? (g ? .16 : .08) + rnd(i, (g ? 4 : 7) + n * 13) * (g ? .22 : .16) : b.userData.h0; };
     bars.forEach((b, j) => { b.userData.i = j >> 1; b.userData.h0 = b.scale.y; });
-    const synced = w.label('Synced just now', .62, .7, .08, { tone: 'acc', size: .06, sans: true, parent: dash }); synced.userData.e.mul = 0;
+    const synced = w.label('Synced just now', .62, .7, .065, { tone: 'acc', size: .06, sans: true, flat: true, parent: dash }); synced.userData.e.mul = 0;
     w.use({ label: 'Refresh the dashboard', at: [-.85, -3.52], y: 2.1, r: 1.3, once: true, dur: 1.6,
       pose: (t, e) => reachPose(t, swing(e, 1.6), 1.9),
       anim: (k, u) => {
@@ -1337,6 +1376,9 @@ function makeStage() {
         pig.rotation.x = w2 > 0 && w2 < 2 ? .12 * Math.sin(w2 * 16) * Math.exp(-w2 * 3.5) : 0;
         pig.position.y = .76 + (w2 > 0 && w2 < .3 ? .015 * Math.sin(w2 / .3 * Math.PI) : 0);
         plus.userData.e.mul = clamp01((e - .8) / .2) * clamp01((2.6 - e) / .5); plus.position.y = 1.35 + .25 * clamp01((e - .8) / 1.8);
+        if (u.n && fall >= 1 && !u.paid) { u.paid = true; savings += 20; netWorth += 20; tiles[2].userData.amt.userData.setText(peso(savings)); netL.userData.setText(peso(netWorth)); } // the coin lands: Savings and the total go up by 20
+        if (e < .45) u.paid = false;
+        if (u.n && w2 > 0 && w2 < .5) tiles[2].position.z = .05 + .04 * Math.sin(w2 / .5 * Math.PI);
       } });
     drift(w, [['150 coffee gcash', 1.0, 2.3, -2.2, { size: .085, tone: 'acc' }], ['mari > gcash 500', 1.1, 2.9, -2.2, { size: .085 }], ['one-time code: refused', 2.4, 3.1, -2.9, { size: .08 }]], .5);
   });
@@ -1957,7 +1999,8 @@ function makeStage() {
     walk.use(face, spot); useCur = u;
   }
   if (/[?&]debug\b/.test(location.search)) window.__use = () => ({ room: stId, at: toRoom(fig.position.x, fig.position.z).map(v => +v.toFixed(2)), near: useNear && useText, cur: useCur && useCur.label, carry, floorOn, act, away: walk.away, uses: (worlds[stId] || { uses: [] }).uses.map(u => [u.label, u.at, u.on]) }); // ?debug, for testing
-  if (/[?&]debug\b/.test(location.search)) { window.__go = (x, z) => { const p = toWorld(x, z); walk.use(0, [p[0], p[1], 0]); }; window.__stop = () => walk.unuse(); window.__start = i => startUse(worlds[stId].uses[i]); window.__end = () => endUse(); window.__J = J; }
+  if (/[?&]debug\b/.test(location.search)) { window.__go = (x, z) => { const p = toWorld(x, z); walk.use(0, [p[0], p[1], 0]); }; window.__stop = () => walk.unuse(); window.__start = i => startUse(worlds[stId].uses[i]); window.__end = () => endUse(); window.__J = J; window.__slow = v => { slowMo = v; }; window.__cam = cam; window.__worlds = worlds; }
+  let slowMo = 1; // ?debug: __slow(.1) plays everything in slow motion
   function endUse(force) { // a hold use with outro plays it out first (say, walking the bar back to the rack); force, or a second E, ends it now
     if (!useCur) return; const u = useCur;
     if (u.outro && !force && u.out < 0) { u.on = false; u.out = 0; return; }
@@ -2064,6 +2107,7 @@ function makeStage() {
       let hid = near > (q.hid ? 1.4 : 1.6) * m - (back ? 0 : .4) && near - dz > .8 * m && (back || (!q.slim && (!q.small || near > dist - 1.6) && crosses(q, dx, dz))); // props placed in front on purpose stay at the normal angle
       if (!hid && away > .5 && q.tall && !q.slim && !q.small) hid = near > .3 && crosses(q, dx, dz); // tall things the figure walked behind
       if (!hid && back) hid = dist * sz < dz + (q.hid ? .6 : .3); // the camera went behind the back wall
+      if (hid && q.hx < 1.6 && q.hz < 1.6 && Math.hypot(Math.max(0, Math.abs(dx) - q.hx), Math.max(0, Math.abs(dz) - q.hz)) < .45) hid = false; // never hide what the figure is touching or using (the desk and chair it sits at)
       if (hid === q.hid) continue;
       q.hid = hid;
       for (const o of q.os) o.traverse(m => { if (!m.isLight) m.layers.set(hid ? 1 : 0); });
@@ -2100,7 +2144,7 @@ function makeStage() {
     requestAnimationFrame(frame);
     if (!visible || document.body.classList.contains('plain')) return;
     if (isPhone() && scrollY > H) return; // the stage scrolled away: save the battery
-    const raw = clock.getDelta(), dt = Math.min(raw, .05);
+    const raw = clock.getDelta(), dt = Math.min(raw, .05) * slowMo;
     watch(raw);
     tAll += dt;
     const t = reduceMotion ? 1.3 : (tState += dt);
