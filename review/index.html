@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Secure Coding Reviewer</title>
+<meta name="claude:search" content="A study reviewer for a secure coding exam covering input validation, authentication and authorization, two-factor methods, encryption, secure dependencies, code review tools, secure SDLC phases and malware types. It opens with a tap-to-reveal flashcard drill with score and shuffle, followed by compact summary tables and comparison pairs. Like a cheat sheet or study guide with built-in quiz cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, upbeat study sheet for the night before an exam
+   IDEA: a stack of index flashcards on top of a laminated cheat sheet
+   PICTURE: the live flashcard drill itself, big, first thing on screen
+   COLOUR and TYPE: sky #4fb3e8 band, white, ink #10223a, orange #ff7a1a for exam traps; Outfit + Inter
+   LAYOUT: blue band with title + drill, sticky section links, then one calm column of tables */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sky:light-dark(#4fb3e8,#1d5f86);--soft:light-dark(#eef7fd,#11253a);--line:light-dark(#d5e6f2,#24405c);--org:#ff7a1a;--card:light-dark(#ffffff,#132b44);--mut:light-dark(#4b5d73,#9fb3c8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(32px,6vw,48px);font-weight:700}
+h2{font-size:28px;font-weight:600;margin-top:.2em}
+h3{font-size:19px;font-weight:600;margin:1.4em 0 .5em}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+.hero{background:var(--sky);color:#10223a}
+:root[data-theme=dark] .hero,.hero{color:light-dark(#10223a,#f1f7fc)}
+.hero p{margin:0 0 20px;max-width:60ch}
+.drill{background:var(--card);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 14px 30px rgba(16,34,58,.22)}
+.dtop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-bottom:12px}
+.fc{width:100%;min-height:200px;border:2px dashed var(--line);border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;padding:24px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.fc .q{font-family:Outfit,sans-serif;font-size:clamp(20px,3.4vw,26px);font-weight:600;line-height:1.25}
+.fc .a{font-size:18px;border-top:2px solid var(--org);padding-top:12px}
+.fc .hint{font-size:14px;color:var(--mut)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button.b{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+button.b.go{background:var(--ink);color:var(--bg)}
+button.b.ok{border-color:#1f9d55;color:#1f9d55}
+button.b.no{border-color:var(--org);color:var(--org)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.bar{height:8px;background:var(--line);border-radius:4px;margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;background:var(--org);transition:width .3s}
+nav.scroll{display:flex;gap:8px;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap}
+nav.scroll a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px;background:var(--soft)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+section{border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 16px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-family:Outfit,sans-serif;font-weight:600;background:var(--soft)}
+td b{font-weight:600}
+.def{background:var(--soft);border-radius:12px;padding:14px 16px;margin:10px 0 16px}
+.trap{border-left:4px solid var(--org);padding:10px 14px;background:light-dark(#fff3ea,#2a1d14);border-radius:0 10px 10px 0;margin:12px 0}
+ul{padding-left:1.2em}li{margin:.25em 0}
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.pairs div{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.small{font-size:13px;color:var(--mut)}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-weight:600;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band hero"><div class="wrap">
+<h1>Secure Coding Reviewer</h1>
+<p>Auth, Encryption, SDLC, Malware. Drill the cards first, tapos basahin yung notes sa baba.</p>
+<div class="drill" id="drill">
+<div class="dtop"><span id="pos">Card 1 of 40</span><span id="score">Tama: 0 · Mali: 0</span></div>
+<button class="fc" id="card" aria-live="polite"><span class="q" id="q"></span><span class="hint" id="hint">Tap para makita sagot</span><span class="a" id="a" hidden></span></button>
+<div class="btns">
+<button class="b ok" id="ok">Alam ko</button>
+<button class="b no" id="no">Di ko alam</button>
+<button class="b" id="prev">Back</button>
+<button class="b go" id="shuf">Shuffle</button>
+<button class="b" id="wrong">Mali lang ulit</button>
+</div>
+<div class="bar"><i id="prog" style="width:0"></i></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#input">Input validation</a><a href="#auth">Auth</a><a href="#enc">Encryption</a><a href="#deps">Dependencies & testing</a><a href="#sdlc">Secure SDLC</a><a href="#mal">Malware</a><a href="#pairs">Pairs</a>
+</nav>
+
+<main>
+<section class="band" id="input"><div class="wrap">
+<h2>1. Input validation</h2>
+<div class="def"><b>Secure coding</b> = writing software in a way that <b>prevents security vulnerabilities</b>. 5 pillars: Input Validation · Least Privilege (Authentication + Authorization) · Encryption · Secure Dependencies · Code Reviews & Testing.</div>
+<div class="def"><b>Input validation</b> = checking that data entered into a system <b>meets certain standards</b>. Also called <b>data validation</b>. Prevents <b>SQL injection, XSS, buffer overflows</b>.</div>
+<p><b>Why important:</b> Preventing attacks (only expected, safe data processed) · Avoiding unintended behavior (errors, crashes, data leaks).</p>
+<h3>Principles</h3>
+<table class="stack"><thead><tr><th>Principle</th><th>Key point</th></tr></thead><tbody>
+<tr><td><b>Whitelist over Blacklist</b></td><td>Whitelist = accept only <b>known good</b>. Blacklist = reject <b>known bad</b>, prone to errors, bypassable. Whitelisting: admin lists approved users/IPs/emails, <b>default action is deny</b>.</td></tr>
+<tr><td><b>Validate on server side</b></td><td>Client-side is for <b>UX only</b>, it <b>can be bypassed</b>.</td></tr>
+<tr><td><b>Limit input length</b></td><td>Avoid <b>buffer overflow</b> and wasted resources.</td></tr>
+<tr><td><b>Strong data types</b></td><td>Date field should not accept a string.</td></tr>
+<tr><td><b>Sanitize input</b></td><td>Even after validating, remove HTML tags / JavaScript.</td></tr>
+</tbody></table>
+<p><b>Types:</b> <b>Length validation</b> (username 3–20 chars) · <b>Format validation</b> (email/phone pattern via regex).</p>
+<h3>Examples</h3>
+<table class="stack"><thead><tr><th>Attack</th><th>Problem</th><th>Solution</th></tr></thead><tbody>
+<tr><td><b>SQL injection</b></td><td>Input placed directly in SQL query</td><td><b>Parameterized queries / prepared statements</b>. The ? is a <b>placeholder</b>; input is <b>data, not code</b>.</td></tr>
+<tr><td><b>XSS</b></td><td>Input rendered as HTML/JS</td><td><b>Sanitize or escape</b> (Python html.escape)</td></tr>
+<tr><td><b>File upload</b></td><td>Malicious scripts, executables</td><td>Check <b>extension</b>, <b>MIME type</b>, <b>size limit</b> (allowed: jpg, jpeg, png, gif)</td></tr>
+</tbody></table>
+<h3>Best practices</h3>
+<ul><li>Always validate user input, even if it seems safe.</li><li>Use frameworks that validate: <b>Django, Flask, Express</b>.</li><li>Error handling: never show <b>stack traces</b>; user-friendly messages.</li><li>Logging: log failed attempts, but <b>never log passwords</b>.</li></ul>
+</div></section>
+
+<section class="band" id="auth"><div class="wrap">
+<h2>2. Least privilege: authentication & authorization</h2>
+<div class="trap"><b>Authentication</b> = who are you (identity). <b>Authorization</b> = what can you access (permission). Authentication does <b>not</b> decide what you can do.</div>
+<h3>Authentication</h3>
+<ul>
+<li>By <b>server</b>: knows exactly who is accessing. Usually <b>username + password</b>; also cards, retina, voice, fingerprints.</li>
+<li>By <b>client</b>: confirms server is who it claims. Server gives a <b>certificate</b> from a trusted third party (<b>Verisign, Thawte</b>), e.g. a bank.</li>
+<li>User or computer must <b>prove its identity</b>.</li>
+</ul>
+<h3>Two-factor authentication (2FA)</h3>
+<p>Subset of <b>multi-factor authentication</b>. Extra layer <b>after the password</b> (single-factor). Reason: passwords trade off <b>easy to remember vs hard to guess</b>.</p>
+<table class="stack"><thead><tr><th>Method</th><th>Key points</th></tr></thead><tbody>
+<tr><td><b>OTP</b></td><td>Usually digits, <b>short lifespan</b>, <b>used once</b>. Sent to email/phone <b>after password is verified</b>. Text or voice call; email OTP is <b>plaintext in the body</b>.</td></tr>
+<tr><td><b>Software-based</b></td><td>Phone app <b>generates tokens at regular intervals</b>; site sends code to app's server to verify. Avoids issues with <b>texts and calls</b>.</td></tr>
+<tr><td><b>Backup codes</b></td><td>When you <b>lose your 2nd factor</b>. On demand, groups of <b>10, 15</b>. Each <b>used once</b>. New set makes the <b>old set invalid</b>.</td></tr>
+<tr><td><b>Hardware-based</b></td><td>Physical key, usually a <b>USB drive</b>, used <b>solely for authentication</b>. Fixes risk of someone getting your phone.</td></tr>
+<tr><td><b>Biometric</b></td><td>Biologically unique traits: <b>fingerprint and iris</b>. Secondary in <b>highly sensitive systems</b>, or standalone.</td></tr>
+</tbody></table>
+<h3>Authorization</h3>
+<ul><li>Server decides if client has <b>permission</b> to use a resource or file.</li><li>Usually <b>coupled with authentication</b>.</li><li>Required authentication may vary; password needed in some cases only.</li></ul>
+</div></section>
+
+<section class="band" id="enc"><div class="wrap">
+<h2>3. Encryption</h2>
+<div class="def">Converting data from <b>readable → encoded</b> format; readable only after <b>decryption</b>. The <b>basic building block of data security</b>.</div>
+<table class="stack"><thead><tr><th></th><th>Symmetric</th><th>Asymmetric</th></tr></thead><tbody>
+<tr><td><b>Also called</b></td><td><b>Private key encryption</b></td><td>Public key encryption</td></tr>
+<tr><td><b>Keys</b></td><td><b>One key</b> to encrypt and decrypt</td><td><b>Public + private</b>, mathematically linked, not identical</td></tr>
+<tr><td><b>Best for</b></td><td>Individual users, <b>closed systems</b></td><td>Public key shared openly</td></tr>
+<tr><td><b>Weakness / rule</b></td><td>Key must be sent → <b>risk if intercepted</b></td><td><b>Private key kept secret</b> by owner</td></tr>
+<tr><td><b>Speed</b></td><td><b>Faster</b></td><td>Slower</td></tr>
+<tr><td><b>Flow</b></td><td>Text → key → <b>ciphertext</b> → same key → text</td><td>Encrypt with <b>public</b> → decrypt with <b>private</b></td></tr>
+</tbody></table>
+<h3>States of data</h3>
+<ul><li><b>In transit</b>: moving over internet or private network. <b>Less safe</b>. <b>End-to-end encryption</b> keeps it private even if intercepted.</li>
+<li><b>At rest</b>: stored (hard drive, laptop, flash drive, archive). <b>Less vulnerable</b> but holds <b>more valuable info</b>, so attractive to criminals.</li></ul>
+</div></section>
+
+<section class="band" id="deps"><div class="wrap">
+<h2>4–5. Dependencies, reviews & testing</h2>
+<p><b>Secure dependencies:</b> libraries can have vulnerabilities. Keep them <b>Updated, Verified, Scanned</b> (<b>npm audit, pip-audit</b>). Bad practice: outdated <b>Log4j</b>.</p>
+<table class="stack"><thead><tr><th></th><th>Static analysis</th><th>Dynamic analysis</th></tr></thead><tbody>
+<tr><td><b>What</b></td><td>Examines code <b>without running it</b></td><td>Tests the <b>running app</b></td></tr>
+<tr><td><b>Tools</b></td><td>SonarQube, Bandit, ESLint plugins</td><td>OWASP ZAP, Burp Suite</td></tr>
+</tbody></table>
+<p>Why it matters: catches mistakes developers miss.</p>
+</div></section>
+
+<section class="band" id="sdlc"><div class="wrap">
+<h2>6. Secure SDLC integration</h2>
+<div class="def">Incorporating security into <b>each phase</b> of the SDLC, planning to maintenance. Before, security was an <b>afterthought</b> (testing only).</div>
+<p><b>SDLC</b> = process to design, develop, test and deploy software. <b>Order: Planning → Design → Development → Testing → Deployment → Maintenance.</b></p>
+<p><b>Why important:</b> Proactive security · Cost-effective · Compliance (<b>GDPR, HIPAA</b>) · Improved risk management · Faster response to threats.</p>
+<table class="stack"><thead><tr><th>Phase</th><th>Focus</th><th>Activities</th></tr></thead><tbody>
+<tr><td><b>Planning</b></td><td>Security requirement definition</td><td>Security policies, <b>risk assessment</b>, <b>threat modeling</b></td></tr>
+<tr><td><b>Design</b></td><td>Secure design & architecture</td><td>Secure architecture (<b>SSL/TLS</b>, no single point of failure), data protection, design patterns (least privilege, secure logging, input validation)</td></tr>
+<tr><td><b>Development</b></td><td>Secure coding practices</td><td>Guidelines (<b>OWASP Top 10</b>), <b>SAST</b>, peer <b>code reviews</b></td></tr>
+<tr><td><b>Testing</b></td><td>Security testing</td><td><b>DAST</b>, <b>penetration testing</b>, security scanning (<b>OWASP Dependency-Check</b>), vulnerability management</td></tr>
+<tr><td><b>Deployment</b></td><td>Secure deployment</td><td>Secure configuration (hardened firewalls), <b>patch management</b>, access controls, secure <b>CI/CD</b> pipelines</td></tr>
+<tr><td><b>Maintenance</b></td><td>Ongoing security</td><td><b>Continuous monitoring</b>, security patches, <b>incident response</b></td></tr>
+</tbody></table>
+<h3>Tools</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Examples</th><th>Use</th></tr></thead><tbody>
+<tr><td><b>SAST</b></td><td>SonarQube, Checkmarx, Veracode</td><td>Analyze code during development</td></tr>
+<tr><td><b>DAST</b></td><td>Burp Suite, Acunetix</td><td>Runtime testing</td></tr>
+<tr><td><b>SCA</b></td><td>Black Duck, Snyk</td><td>Vulns in third-party libraries</td></tr>
+<tr><td><b>CI/CD</b></td><td>Jenkins, GitLab</td><td>Continuous security validation</td></tr>
+<tr><td><b>Threat modeling</b></td><td>Microsoft Threat Modeling Tool</td><td>Early in design phase</td></tr>
+</tbody></table>
+<p><b>Benefits:</b> Better security posture · Faster delivery with lower risk · Improved compliance · Reduced costs.</p>
+<div class="trap">SAST = <b>S</b>tatic, code not running. DAST = <b>D</b>ynamic, running app. SCA = <b>third-party libraries</b>.</div>
+</div></section>
+
+<section class="band" id="mal"><div class="wrap">
+<h2>7. Malware</h2>
+<div class="def">Any <b>malicious software</b> meant to harm or exploit a device, service or network, usually for <b>financial profit</b>. Gains access <b>without the user's permission</b>. Protect with antivirus, updates, and care with attachments and downloads.</div>
+<h3>Virus</h3>
+<p>Malicious executable code <b>attached to another executable file</b>. Spreads when infected file moves between systems. <b>Opening a file can trigger it.</b></p>
+<table class="stack"><thead><tr><th>Type</th><th>Key point</th><th>Examples</th></tr></thead><tbody>
+<tr><td><b>Parasitic</b></td><td>.COM / .EXE; attaches at start (<b>prepending</b>) or end (<b>appending</b>)</td><td>Jerusalem</td></tr>
+<tr><td><b>Boot sector</b></td><td>Infected floppy/pen drive used to boot; destroys hard disk data</td><td>Polyboot, Disk killer, Stone, AntiEXE</td></tr>
+<tr><td><b>Polymorphic</b></td><td><b>Changes itself each infection</b>. 3 parts: encrypted body, decryption routine, mutation engine</td><td>Involutionary, Cascade, Evil, Virus 101, Stimulate</td></tr>
+<tr><td><b>Multipartite</b></td><td>More than one propagation method</td><td></td></tr>
+<tr><td><b>Memory resident</b></td><td>Lives in memory; damages files opened while OS runs</td><td>Randex, CMJ, Meve</td></tr>
+<tr><td><b>Stealth</b></td><td><b>Hides its path</b>, masks infected file size</td><td>Frodo, Joshi, Whale</td></tr>
+<tr><td><b>Macro</b></td><td>Word/Excel documents</td><td>DMV, Melissa, A, Relax, Nuclear, Word Concept</td></tr>
+<tr><td><b>Hybrid</b></td><td>Combined features</td><td>Happy99 (email virus)</td></tr>
+</tbody></table>
+<h3>Worm</h3>
+<p><b>Replicates itself</b>, finds pathways between computers, <b>slows networks</b>. <b>Virus needs a host; worm runs by itself.</b></p>
+<table class="stack"><thead><tr><th>Worm type</th><th>Key point</th></tr></thead><tbody>
+<tr><td><b>Email</b></td><td>Fake email messages</td></tr>
+<tr><td><b>Instant messaging</b></td><td>IM apps, network loopholes</td></tr>
+<tr><td><b>Internet</b></td><td>Scans systems using OS services</td></tr>
+<tr><td><b>IRC</b></td><td>Transfers infected files to web sites</td></tr>
+<tr><td><b>Payloads</b></td><td>Delete/encrypt files, install backdoor, create zombie</td></tr>
+<tr><td><b>Good intent</b></td><td>Downloads application patches</td></tr>
+</tbody></table>
+<h3>Other malware</h3>
+<table class="stack"><thead><tr><th>Type</th><th>Key point</th></tr></thead><tbody>
+<tr><td><b>Trojan horse</b></td><td>Disguised as a desired operation (online game). Binds to <b>non-executable files</b> (images, audio).</td></tr>
+<tr><td><b>Ransomware</b></td><td>Encrypts data with a key unknown to user; pay ransom to get it back.</td></tr>
+<tr><td><b>Adware</b></td><td>Unwanted ads/pop-ups; comes with downloads; revenue for distributor.</td></tr>
+<tr><td><b>Spyware</b></td><td>Steals private info, sends to hacker.</td></tr>
+<tr><td><b>Logic bomb</b></td><td>Dormant until a <b>trigger</b>; can overdrive fans, drives, PSUs until they fail.</td></tr>
+<tr><td><b>Rootkit</b></td><td><b>Modifies the OS to make a backdoor</b>.</td></tr>
+<tr><td><b>Backdoor</b></td><td><b>Bypasses authentication</b>; future access even after the vuln is fixed.</td></tr>
+<tr><td><b>Keylogger</b></td><td>Records keystrokes (passwords) and sends them out.</td></tr>
+<tr><td><b>App/website manipulation</b></td><td>OWASP Top 10 (broken access control, misconfiguration, injection, cryptographic failures) → more malware, credential or APT attacks.</td></tr>
+</tbody></table>
+<h3>Top 3 ways ransomware spreads</h3>
+<ol><li><b>Phishing emails</b> (most common): PDF, ZIP, JavaScript, Word attachments or links.</li><li><b>Remote Desktop Protocol (RDP)</b>: port <b>3389</b>.</li><li><b>Removable devices</b>: pen drives, external drives; to get into organizations.</li></ol>
+</div></section>
+
+<section class="band" id="pairs"><div class="wrap">
+<h2>Madalas pagpalitin</h2>
+<div class="pairs">
+<div><b>Virus vs Worm</b><br>needs a host vs runs by itself</div>
+<div><b>Virus vs Trojan</b><br>executables vs non-executables, disguised</div>
+<div><b>Rootkit vs Backdoor</b><br>modifies OS to make backdoor vs bypasses authentication</div>
+<div><b>Polymorphic vs Stealth</b><br>changes code each infection vs hides path and file size</div>
+<div><b>Spyware vs Keylogger</b><br>steals info vs records keystrokes</div>
+<div><b>Whitelist vs Blacklist</b><br>allow known good vs block known bad</div>
+<div><b>Client vs Server validation</b><br>UX vs security</div>
+<div><b>Symmetric vs Asymmetric</b><br>1 key, faster vs public + private</div>
+<div><b>In transit vs At rest</b><br>moving, less safe vs stored, more valuable</div>
+<div><b>SAST vs DAST vs SCA</b><br>code vs running app vs libraries</div>
+</div>
+<p class="small">Based on the Secure Coding slides (Auth, Encrypt, SDLC, Malwares). Good luck bukas!</p>
+</div></section>
+</main>
+
+<script>{
+const C=[
+["Other name of input validation?","Data validation"],
+["Which approach accepts only known good inputs?","Whitelist"],
+["Why never rely on client-side validation?","It can be bypassed; it's for UX only. Validate on the server."],
+["Fix for SQL injection?","Parameterized queries / prepared statements"],
+["In a parameterized query, what is the ?","A placeholder; input is treated as data, not code"],
+["Python function that escapes input to prevent XSS?","html.escape()"],
+["3 checks for file upload validation?","File extension, MIME type, file size limit"],
+["Input validation prevents which 3 attacks?","SQL injection, XSS, buffer overflows"],
+["Limiting input length avoids what?","Buffer overflow and unnecessary resource consumption"],
+["Should you log passwords from failed validation?","Never. Log the attempt, not sensitive data."],
+["Authentication answers what? Authorization?","Who are you (identity) / What can you access (permission)"],
+["2 trusted third parties that issue server certificates?","Verisign, Thawte"],
+["2FA is a subset of what?","Multi-factor authentication (MFA)"],
+["2 properties of an OTP?","Short lifespan, usable only once"],
+["How are email OTPs usually received?","In plaintext, in the mail body"],
+["What happens to old backup codes when new ones are made?","They become invalid"],
+["Backup codes are generated in groups of?","10, 15 or so; each usable once"],
+["Hardware-based 2FA key is usually a?","USB drive"],
+["2 most used biometric characteristics?","Fingerprint and iris"],
+["Symmetric encryption is also called?","Private key encryption"],
+["Faster: symmetric or asymmetric?","Symmetric"],
+["Asymmetric: which key is kept secret?","Private key (public key is shared)"],
+["Which data state is less safe?","Data in transit"],
+["Outdated library example with a major flaw?","Log4j"],
+["2 dependency scanning tools?","npm audit, pip-audit"],
+["Static analysis examines code ___ running it.","Without"],
+["OWASP ZAP and Burp Suite are for?","Dynamic analysis (DAST)"],
+["6 SDLC phases in order?","Planning, Design, Development, Testing, Deployment, Maintenance"],
+["Threat modeling belongs to which phase?","Planning (tool used early in design)"],
+["Penetration testing belongs to which phase?","Testing"],
+["Incident response belongs to which phase?","Maintenance"],
+["2 regulations requiring secure development?","GDPR, HIPAA"],
+["Snyk and Black Duck are what tool type?","SCA (Software Composition Analysis)"],
+["Virus that changes itself every infection?","Polymorphic"],
+["Melissa is what virus type?","Macro virus"],
+["Virus vs worm, main difference?","Virus needs a host program; worm runs by itself"],
+["A Trojan binds to what kind of files?","Non-executable (images, audio)"],
+["Malware dormant until a trigger?","Logic bomb"],
+["Malware that modifies the OS to create a backdoor?","Rootkit"],
+["Most common way ransomware spreads? RDP port?","Phishing emails / port 3389"]
+];
+const $=id=>document.getElementById(id);
+let order=C.map((_,i)=>i),i=0,shown=false,res={};
+function render(){const c=C[order[i]];$('q').textContent=c[0];$('a').textContent=c[1];$('a').hidden=!shown;$('hint').hidden=shown;
+$('pos').textContent='Card '+(i+1)+' of '+order.length;
+const v=Object.values(res);$('score').textContent='Tama: '+v.filter(x=>x).length+' · Mali: '+v.filter(x=>!x).length;
+$('prog').style.width=(Object.keys(res).length/C.length*100)+'%'}
+function next(){if(i<order.length-1){i++;shown=false;render()}else{shown=false;render();$('hint').textContent='Tapos na! Shuffle or ulitin yung mali.'}}
+function mark(v){res[order[i]]=v;next()}
+$('card').onclick=()=>{shown=!shown;render()};
+$('ok').onclick=()=>mark(true);$('no').onclick=()=>mark(false);
+$('prev').onclick=()=>{if(i>0){i--;shown=false;render()}};
+$('shuf').onclick=()=>{order=C.map((_,k)=>k);for(let k=order.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[order[k],order[j]]=[order[j],order[k]]}i=0;shown=false;res={};$('hint').textContent='Tap para makita sagot';render()};
+$('wrong').onclick=()=>{const w=Object.keys(res).filter(k=>!res[k]).map(Number);if(!w.length){$('hint').hidden=false;$('hint').textContent='Wala pang mali, nice!';return}order=w;i=0;shown=false;w.forEach(k=>delete res[k]);$('hint').textContent='Tap para makita sagot';render()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();shown=!shown;render()}if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft')$('prev').click()});
+render();
+}</script>
+</body>
+</html>
