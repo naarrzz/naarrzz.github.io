@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Secure Coding Reviewer</title>
-<meta name="claude:search" content="A study reviewer for a secure coding exam covering input validation, authentication and authorization, two-factor methods, encryption, secure dependencies, code review tools, secure SDLC phases and malware types. It opens with a tap-to-reveal flashcard drill with score and shuffle, followed by compact summary tables and comparison pairs. Like a cheat sheet or study guide with built-in quiz cards.">
+<meta name="claude:search" content="A study reviewer for a secure coding exam covering input validation, authentication and authorization, two-factor methods, encryption, secure dependencies, code review tools, secure SDLC phases and malware types. It opens with a multiple choice quiz and a tap-to-reveal flashcard drill with scores, followed by compact summary tables and comparison pairs. Like a cheat sheet or study guide with built-in quiz cards.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -56,13 +56,53 @@ ul{padding-left:1.2em}li{margin:.25em 0}
 .small{font-size:13px;color:var(--mut)}
 pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-weight:600;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid #10223a;background:transparent;color:#10223a;font:600 15px Inter,sans-serif;cursor:pointer}
+.tab.on{background:#10223a;color:#fff}
+:root[data-theme=dark] .tab{border-color:#f1f7fc;color:#f1f7fc}:root[data-theme=dark] .tab.on{background:#f1f7fc;color:#0b1726}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tab{border-color:#f1f7fc;color:#f1f7fc}:root:not([data-theme=light]) .tab.on{background:#f1f7fc;color:#0b1726}}
+.drill[hidden],#mcq [hidden]{display:none}
+.mq{font-family:Outfit,sans-serif;font-size:clamp(20px,3.4vw,25px);font-weight:600;line-height:1.25;margin:4px 0 14px}
+.opts{display:grid;gap:10px}
+.opt{min-height:52px;text-align:left;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--soft);color:var(--ink);font:500 16px/1.35 Inter,sans-serif;cursor:pointer;display:flex;gap:12px;align-items:center}
+.opt span{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px}
+.opt:hover:not(:disabled){border-color:var(--sky)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#1f9d55;background:light-dark(#e6f6ec,#123824)}
+.opt.wrong{border-color:var(--org);background:light-dark(#fff0e6,#3a2213)}
+.mfb{margin:12px 0 0;font-weight:600}
+.mbig{font-family:Outfit,sans-serif;font-size:clamp(36px,8vw,52px);font-weight:700;margin:0}
+#mWrong div{border-top:1px solid var(--line);padding:10px 0;font-size:15px}
+#mWrong b{display:block}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header class="band hero"><div class="wrap">
 <h1>Secure Coding Reviewer</h1>
-<p>Auth, Encryption, SDLC, Malware. Drill the cards first, tapos basahin yung notes sa baba.</p>
-<div class="drill" id="drill">
+<p>Auth, Encryption, SDLC, Malware. Mag-quiz ka muna (multiple choice o flashcards), tapos basahin yung notes sa baba.</p>
+<div class="tabs" role="tablist"><button class="tab on" id="tMcq" role="tab" aria-selected="true">Multiple choice</button><button class="tab" id="tFc" role="tab" aria-selected="false">Flashcards</button></div>
+<div class="drill" id="mcq">
+<div id="mStart">
+<p class="mq">Ilang tanong?</p>
+<div class="btns"><button class="b go" id="m20">20 random</button><button class="b" id="mAll">Lahat</button><button class="b" id="mMiss" hidden>Mali lang ulit</button></div>
+<p class="small" id="mLast"></p>
+</div>
+<div id="mRun" hidden>
+<div class="dtop"><span id="mPos"></span><span id="mScore"></span></div>
+<p class="mq" id="mQ"></p>
+<div class="opts" id="mOpts"></div>
+<p class="mfb" id="mFb" hidden></p>
+<div class="btns"><button class="b go" id="mNext" hidden>Next</button><button class="b" id="mQuit">Tapusin</button></div>
+<div class="bar"><i id="mProg" style="width:0"></i></div>
+</div>
+<div id="mEnd" hidden>
+<p class="mbig" id="mRes"></p>
+<p id="mMsg"></p>
+<div id="mWrong"></div>
+<div class="btns"><button class="b go" id="mAgain">Ulitin</button><button class="b" id="mRedo">Mali lang ulit</button></div>
+</div>
+</div>
+<div class="drill" id="drill" hidden>
 <div class="dtop"><span id="pos">Card 1 of 40</span><span id="score">Tama: 0 · Mali: 0</span></div>
 <button class="fc" id="card" aria-live="polite"><span class="q" id="q"></span><span class="hint" id="hint">Tap para makita sagot</span><span class="a" id="a" hidden></span></button>
 <div class="btns">
@@ -293,8 +333,116 @@ $('ok').onclick=()=>mark(true);$('no').onclick=()=>mark(false);
 $('prev').onclick=()=>{if(i>0){i--;shown=false;render()}};
 $('shuf').onclick=()=>{order=C.map((_,k)=>k);for(let k=order.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[order[k],order[j]]=[order[j],order[k]]}i=0;shown=false;res={};$('hint').textContent='Tap para makita sagot';render()};
 $('wrong').onclick=()=>{const w=Object.keys(res).filter(k=>!res[k]).map(Number);if(!w.length){$('hint').hidden=false;$('hint').textContent='Wala pang mali, nice!';return}order=w;i=0;shown=false;w.forEach(k=>delete res[k]);$('hint').textContent='Tap para makita sagot';render()};
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();shown=!shown;render()}if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft')$('prev').click()});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||$('drill').hidden)return;if(e.key===' '){e.preventDefault();shown=!shown;render()}if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft')$('prev').click()});
 render();
+}</script>
+<script>{
+const M=[
+["Input validation is also known as:","Data validation",["Data encryption","Data authentication","Data hashing"]],
+["Which approach is preferred for input validation?","Whitelist (accept only known good inputs)",["Blacklist (reject known bad inputs)","Accept everything from logged-in users","Client-side checks only"]],
+["Where must validation for security always happen?","Server side",["Client side","Browser only","Inside the user's form"]],
+["Why is client-side validation not enough for security?","It can be bypassed",["It is too slow","It needs encryption","It only works with SQL"]],
+["Limiting input length mainly helps avoid:","Buffer overflow",["Phishing","Ransomware","Keylogging"]],
+["Under whitelisting, the default action is to:","Deny access",["Allow access","Log and allow","Ask the user"]],
+["Best fix for SQL injection:","Parameterized queries / prepared statements",["Concatenating input into SQL strings","Hiding error messages","Using adware blockers"]],
+["In SELECT * FROM users WHERE username = ?, the ? is:","A placeholder; input is treated as data, not code",["A wildcard that matches all users","A SQL comment","An error marker"]],
+["Solution for cross-site scripting (XSS):","Sanitize or escape user input when rendering HTML",["Use symmetric encryption","Use backup codes","Run a pip-audit"]],
+["Which is NOT one of the file upload checks in the lesson?","Checking the user's IP address",["File extension","MIME type","File size limit"]],
+["Correct logging practice:","Log failed validation attempts, but never passwords",["Log everything, including passwords","Never log anything","Log only successful logins"]],
+["Showing stack traces to users is:","Bad error handling",["Good for transparency","Required by OWASP","A type of format validation"]],
+["Email regex checking is an example of:","Format validation",["Length validation","Authorization","Encryption"]],
+["Frameworks named as having built-in validation:","Django, Flask, Express",["SonarQube, Bandit, ESLint","Snyk, Black Duck","Jenkins, GitLab"]],
+["Authentication determines:","Who the user or system is",["What files the user can access","Which data is encrypted","How fast the server runs"]],
+["Authorization determines:","Whether the client has permission to use a resource",["The user's identity","The encryption key","The password's strength"]],
+["A client verifies a server is real using:","A certificate from a trusted third party (Verisign, Thawte)",["An OTP","A backup code","A keylogger"]],
+["2FA is a subset of:","Multi-factor authentication",["Single sign-on","Secure SDLC","Static analysis"]],
+["Why was 2FA suggested? Passwords have a trade-off between:","Easy to remember and hard to guess",["Speed and cost","Encryption and decryption","Client and server"]],
+["An OTP has:","A short lifespan and can be used only once",["A one-year lifespan","Unlimited uses","A USB key inside"]],
+["Main idea of software/app-based 2FA:","Avoid the issues with texts and calls",["Replace passwords completely","Encrypt the hard drive","Scan dependencies"]],
+["When a new set of backup codes is generated:","The old set becomes invalid",["The old set stays valid","The old codes double","The old codes become OTPs"]],
+["A hardware-based 2FA key is usually a:","USB drive",["Text message","Email link","Fingerprint"]],
+["The two most used biometric characteristics:","Fingerprint and iris",["Voice and face","Retina and DNA","Signature and walk"]],
+["Symmetric encryption is also known as:","Private key encryption",["Public key encryption","Hashing","End-to-end encryption"]],
+["Which encryption uses a public and a private key?","Asymmetric",["Symmetric","Hashing","Encoding"]],
+["Which is faster?","Symmetric encryption",["Asymmetric encryption","They are the same","Depends on the OTP"]],
+["Weakness of symmetric encryption:","The key must be sent to the receiver and can be intercepted",["It is too slow","It needs two keys","It can't be decrypted"]],
+["In asymmetric encryption, data encrypted with the public key is decrypted with the:","Private key",["Same public key","Backup code","Certificate"]],
+["Files saved on a laptop's hard drive are data:","At rest",["In transit","In motion","In use"]],
+["Which data state is considered less safe?","In transit",["At rest","Archived","Stored on a flash drive"]],
+["Encryption that protects data throughout transmission even if intercepted:","End-to-end encryption",["Symmetric hashing","Data at rest encryption","Input sanitization"]],
+["The outdated library given as a bad practice example:","Log4j",["Django","Flask","Express"]],
+["npm audit and pip-audit are:","Dependency scanning tools",["DAST tools","Threat modeling tools","CI/CD tools"]],
+["Static analysis:","Examines code without running it",["Tests the running application","Simulates real-world attacks","Monitors production"]],
+["OWASP ZAP and Burp Suite are used for:","Dynamic analysis",["Static analysis","Dependency scanning","Threat modeling"]],
+["SonarQube, Checkmarx and Veracode are:","SAST tools",["DAST tools","SCA tools","CI/CD tools"]],
+["Snyk and Black Duck are:","SCA tools",["SAST tools","DAST tools","Threat modeling tools"]],
+["Jenkins and GitLab are:","CI/CD tools",["SAST tools","SCA tools","DAST tools"]],
+["Correct order of the SDLC phases:","Planning, Design, Development, Testing, Deployment, Maintenance",["Design, Planning, Development, Testing, Deployment, Maintenance","Planning, Development, Design, Testing, Maintenance, Deployment","Planning, Design, Testing, Development, Deployment, Maintenance"]],
+["Risk assessment and threat modeling belong to the:","Planning phase",["Testing phase","Deployment phase","Maintenance phase"]],
+["Using SSL/TLS and avoiding single points of failure belong to the:","Design phase",["Deployment phase","Testing phase","Maintenance phase"]],
+["SAST scans and peer code reviews belong to the:","Development phase",["Planning phase","Deployment phase","Maintenance phase"]],
+["Penetration testing belongs to the:","Testing phase",["Planning phase","Design phase","Maintenance phase"]],
+["Patch management, secure configuration and access controls belong to the:","Deployment phase",["Planning phase","Design phase","Development phase"]],
+["Incident response and continuous monitoring belong to the:","Maintenance phase",["Testing phase","Design phase","Planning phase"]],
+["Regulations that require secure development practices:","GDPR and HIPAA",["OWASP and SANS","SSL and TLS","SAST and DAST"]],
+["Traditionally, before secure SDLC, security was treated as:","An afterthought, done late or only in testing",["The first step of planning","Part of every phase","Only a hardware issue"]],
+["Which runs by itself without a host program?","Worm",["Virus","Macro virus","Parasitic virus"]],
+["Virus that changes itself with each infection:","Polymorphic",["Stealth","Parasitic","Macro"]],
+["Three major parts of a polymorphic virus:","Encrypted virus body, decryption routine, mutation engine",["Payload, trigger, backdoor","Boot sector, memory, disk","Key, cipher, certificate"]],
+["Virus that uses more than one propagation method:","Multipartite",["Stealth","Parasitic","Memory resident"]],
+["Virus that hides its path and masks the infected file's size:","Stealth",["Polymorphic","Memory resident","Hybrid"]],
+["Melissa is an example of a:","Macro virus",["Boot sector virus","Parasitic virus","Stealth virus"]],
+["Jerusalem is an example of a:","Parasitic virus",["Macro virus","Stealth virus","Hybrid virus"]],
+["Virus spread by infected floppy or pen drives used to boot:","Boot sector",["Macro","Memory resident","Polymorphic"]],
+["Randex, CMJ and Meve are examples of:","Memory resident viruses",["Stealth viruses","Macro viruses","Boot sector viruses"]],
+["Happy99 is a:","Hybrid (email) virus",["Parasitic virus","Macro virus","Boot sector virus"]],
+["Malware disguised as a desired operation and bound to non-executable files:","Trojan horse",["Worm","Virus","Adware"]],
+["Malware that encrypts data with an unknown key and demands payment:","Ransomware",["Spyware","Adware","Rootkit"]],
+["Malware that stays dormant until a trigger event:","Logic bomb",["Keylogger","Worm","Adware"]],
+["Malware that modifies the OS to create a backdoor:","Rootkit",["Backdoor","Trojan horse","Spyware"]],
+["Bypasses normal authentication to give future access:","Backdoor",["Rootkit","Adware","Logic bomb"]],
+["Records everything the user types:","Keylogger",["Adware","Worm","Logic bomb"]],
+["Shows unwanted pop-up ads to earn revenue for the distributor:","Adware",["Spyware","Ransomware","Rootkit"]],
+["Steals private info and sends it to a third party:","Spyware",["Adware","Logic bomb","Worm"]],
+["Most common method of spreading ransomware:","Phishing emails",["Remote Desktop Protocol","Removable devices","Worms with good intent"]],
+["RDP usually runs over port:","3389",["443","22","8080"]],
+["Worm that scans systems using OS services:","Internet worm",["Email worm","IRC worm","Instant messaging worm"]],
+["Worm that downloads application patches:","Worm with good intent",["Internet worm","IRC worm","Payload worm"]]
+];
+const $=id=>document.getElementById(id),L='ABCD';
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+let set=[],i=0,right=0,miss=[],lastMiss=[],opts=[];
+const show=v=>['mStart','mRun','mEnd'].forEach(x=>$(x).hidden=x!==v);
+$('mAll').textContent='Lahat ('+M.length+')';
+function start(idx){set=shuf(idx);i=0;right=0;miss=[];show('mRun');ask()}
+function ask(){const q=M[set[i]];opts=shuf([q[1],...q[2]]);
+$('mPos').textContent='Tanong '+(i+1)+' of '+set.length;$('mScore').textContent='Score: '+right;
+$('mQ').textContent=q[0];$('mFb').hidden=true;$('mNext').hidden=true;
+$('mOpts').innerHTML=opts.map((o,k)=>'<button class="opt" data-k="'+k+'"><span>'+L[k]+'</span>'+esc(o)+'</button>').join('');
+$('mProg').style.width=(i/set.length*100)+'%'}
+function pick(k){const q=M[set[i]],ok=opts[k]===q[1],bs=[...$('mOpts').children];
+bs.forEach((b,n)=>{b.disabled=true;if(opts[n]===q[1])b.classList.add('right')});
+if(ok)right++;else{bs[k].classList.add('wrong');miss.push(set[i])}
+$('mFb').textContent=ok?'Tama!':'Mali. Sagot: '+q[1];$('mFb').hidden=false;
+$('mScore').textContent='Score: '+right;$('mNext').textContent=i<set.length-1?'Next':'Tingnan result';$('mNext').hidden=false;$('mNext').focus()}
+function end(){const n=i+(($('mNext').hidden)?0:1);show('mEnd');lastMiss=miss.slice();
+const pct=n?Math.round(right/n*100):0;$('mRes').textContent=right+' / '+n+' ('+pct+'%)';
+$('mMsg').textContent=pct>=90?'Ang galing! Ready ka na.':pct>=75?'Pasado! Review mo lang yung mga mali.':'Kaya yan. Ulitin mo yung mga mali, tapos basa ulit sa notes.';
+$('mWrong').innerHTML=miss.length?'<h3>Mga namali mo</h3>'+miss.map(x=>'<div><b>'+esc(M[x][0])+'</b>'+esc(M[x][1])+'</div>').join(''):'';
+$('mRedo').hidden=!miss.length;$('mMiss').hidden=!miss.length;
+$('mLast').textContent='Last score: '+right+' / '+n;try{localStorage.setItem('scr-miss',JSON.stringify(lastMiss))}catch(e){}}
+$('mOpts').onclick=e=>{const b=e.target.closest('.opt');if(b&&!b.disabled)pick(+b.dataset.k)};
+$('mNext').onclick=()=>{if(i<set.length-1){i++;ask()}else end()};
+$('mQuit').onclick=()=>{if(i===0&&$('mNext').hidden){show('mStart');return}end()};
+$('m20').onclick=()=>start(shuf(M.map((_,k)=>k)).slice(0,20));
+$('mAll').onclick=()=>start(M.map((_,k)=>k));
+$('mAgain').onclick=()=>show('mStart');
+const redo=()=>{if(lastMiss.length)start(lastMiss)};$('mRedo').onclick=redo;$('mMiss').onclick=redo;
+try{const s=JSON.parse(localStorage.getItem('scr-miss')||'[]').filter(x=>Number.isInteger(x)&&x<M.length);if(s.length){lastMiss=s;$('mMiss').hidden=false}}catch(e){}
+document.addEventListener('keydown',e=>{if($('mcq').hidden||$('mRun').hidden)return;const k=L.indexOf(e.key.toUpperCase());if(k>-1&&$('mNext').hidden)pick(k);else if(e.key==='Enter'&&!$('mNext').hidden){e.preventDefault();$('mNext').click()}});
+function tab(m){$('mcq').hidden=!m;$('drill').hidden=m;$('tMcq').classList.toggle('on',m);$('tFc').classList.toggle('on',!m);$('tMcq').setAttribute('aria-selected',m);$('tFc').setAttribute('aria-selected',!m)}
+$('tMcq').onclick=()=>tab(true);$('tFc').onclick=()=>tab(false);
 }</script>
 </body>
 </html>
