@@ -43,7 +43,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--org);outline-offset
 .bar{height:8px;background:var(--line);border-radius:4px;margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;background:var(--org);transition:width .3s}
 nav.scroll{display:flex;gap:8px;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap}
 nav.scroll a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px;background:var(--soft)}
-@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav.scroll{position:sticky;top:0;z-index:5}
+.top{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:20px;box-shadow:0 6px 16px rgba(0,0,0,.25);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s;z-index:6}
+.top.show{opacity:1;pointer-events:auto}
 section{border-bottom:1px solid var(--line)}
 table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 16px}
 th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
@@ -88,7 +90,28 @@ details summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;di
 .mbig{font-family:Outfit,sans-serif;font-size:clamp(36px,8vw,52px);font-weight:700;margin:0}
 #mWrong div{border-top:1px solid var(--line);padding:10px 0;font-size:15px}
 #mWrong b{display:block}
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+@media(max-width:600px){
+.band{padding:22px 16px}
+.hero{padding-top:18px}
+.hero h1{font-size:30px;padding-right:104px}
+.hero p{font-size:15px;margin-bottom:14px}
+.theme button{width:40px;height:40px}
+.drill{padding:14px;border-radius:14px}
+.tabs .tab{flex:1;padding:0 8px}
+.fc{min-height:170px;padding:18px}
+#drill .btns,#mStart .btns,#mEnd .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#drill #wrong,#mMiss{grid-column:1/-1}
+.b,.tab{white-space:nowrap}
+#mRun .btns{position:sticky;bottom:0;background:var(--card);margin:12px -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-radius:0 0 14px 14px;z-index:4}
+#mRun .btns .b{flex:1}
+#mRun .bar{display:none}
+.opt{padding:10px 12px;font-size:15px}
+h2{font-size:24px}
+.def,.ex{font-size:15px}
+nav.scroll{padding:8px 12px}
+}
+@media(max-width:360px){.hero h1{font-size:26px;padding-right:96px}.hero p{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.bar i,.top{transition:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header class="band hero"><div class="wrap">
@@ -291,6 +314,7 @@ details summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;di
 <p class="small">Based on the Secure Coding slides (Auth, Encrypt, SDLC, Malwares). Good luck bukas!</p>
 </div></section>
 </main>
+<button class="top" id="toTop" aria-label="Back to top">↑</button>
 
 <script>{
 const C=[
@@ -629,7 +653,7 @@ $('tMcq').onclick=()=>tab(true);$('tFc').onclick=()=>tab(false);
 const r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)'),L=document.getElementById('thL'),D=document.getElementById('thD');
 const mark=()=>{const d=r.dataset.theme?r.dataset.theme==='dark':mq.matches;D.classList.toggle('on',d);L.classList.toggle('on',!d);D.setAttribute('aria-pressed',d);L.setAttribute('aria-pressed',!d)};
 const set=t=>{r.dataset.theme=t;try{localStorage.setItem('scr-theme',t)}catch(e){}mark()};
-L.onclick=()=>set('light');D.onclick=()=>set('dark');mq.addEventListener('change',mark);mark();
+L.onclick=()=>set('light');const tt=document.getElementById('toTop');addEventListener('scroll',()=>tt.classList.toggle('show',scrollY>900),{passive:true});tt.onclick=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});D.onclick=()=>set('dark');mq.addEventListener('change',mark);mark();
 }</script>
 </body>
 </html>
