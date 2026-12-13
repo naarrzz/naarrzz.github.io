@@ -592,6 +592,8 @@ function makeStage() {
       v.src = s.video; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
       v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
       const tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace;
+      // The phone shows the 468 px wide clip at about a third of its size: without mipmaps the shrunk text breaks up and looks blurry.
+      tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(LITE ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
       videos[id] = { v, tex, ok: false };
       const ready = () => { if (videos[id].ok) return; videos[id].ok = true; if (current === id) showVideo(id); else v.pause(); };
       v.addEventListener('loadeddata', ready); v.addEventListener('playing', ready);
