@@ -12,7 +12,7 @@ const SECTIONS = [
   { id: 'about', label: 'How I work', short: 'About', sub: 'start here' },
   { id: 'flex', label: 'Flex and Count', short: 'Flex & Count', sub: 'build 19', c: '#FF2A2F', video: 'media/flex.mp4' },
   { id: 'timelog', label: 'Time Log', short: 'Time Log', sub: 'v0.6.0', c: '#0A84FF', video: 'media/timelog.mp4' },
-  { id: 'pera', label: 'Pera', short: 'Pera', sub: 'v0.29.0', c: '#12A594', video: 'media/pera.mp4' },
+  { id: 'pera', label: 'Punla', short: 'Punla', sub: 'v0.65.2', c: '#2F9A5A', video: 'media/punla.mp4' },
   { id: 'coaching', label: 'Coaching page', short: 'Coaching', sub: 'live', c: '#D93D1A', video: 'media/coaching.mp4' },
   { id: 'posing', label: 'Posing coach', short: 'Posing', sub: 'soon' },
   { id: 'ops', label: 'Supplement ops agent', short: 'Ops agent', sub: 'built', c: '#34C759' },
@@ -1287,7 +1287,7 @@ function makeStage() {
     drift(w, [['gap: 45 min unlogged', 1.3, 1.5, -2.4, { size: .08, tone: 'acc' }], ['Alongside: Scroll', -1.3, 3.1, -2.6, { size: .08 }]], 1.0);
   });
 
-  // Pera: a small counting room. The dashboard on the wall, coins moving between accounts, and a vault.
+  // Punla: a small counting room. The dashboard on the wall, coins moving between accounts, and a vault.
   mkWorld('pera', { floor: 0x7d6a55, floorRough: .45, floorTex: 'wood', floorRep: 14, acc: 0x2fd0b4 }, w => {
     const gold = w.mat(0xe0b040, { rough: .28, metal: .85 }), steel = w.mat(0x8f98a3, { rough: .32, metal: .9 }), dark = w.mat(0x14181c, DARK);
     w.B(11, 4, .2, 0, 2, -3.7, w.mat(0x2c5a50, { rough: .95, map: 'plaster', rep: 2 })); w.B(11, .14, .05, 0, .07, -3.58, w.mat(0xe4ddcf, { rough: .7 }));
