@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Narz Alcaide — Apps, automations and AI agents</title>
-<meta name="description" content="Narz Alcaide turns manual work into apps, automations and AI agents, with a cloud and security background. Projects: Flex and Count, Time Log, Punla (a budget app), a coaching page and client portal, a supplement ops agent, LifeOS HQ (a personal dashboard with AI agents) and TANOD (an IoT camera security gateway).">
+<meta name="description" content="Narz Alcaide turns manual work into apps, automations and AI agents, with a cloud and security background. Projects: Flex and Count, Time Log, Punla (a budget app that logs for you), a coaching page and client portal, a supplement ops agent, LifeOS HQ (a personal dashboard with AI agents) and TANOD (an IoT camera security gateway).">
 <meta property="og:title" content="Narz Alcaide — Apps, automations and AI agents">
 <meta property="og:description" content="I turn manual work into apps, automations and AI agents. Cloud and security background. Projects and live apps.">
 <meta property="og:type" content="website">
@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#e9e9ee" media="(prefers-color-scheme: light)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 <script>
   // Theme before first paint, so there's no flash.
   try { var t = localStorage.getItem('narz-theme'); if (t) { document.documentElement.dataset.theme = t; document.querySelectorAll('meta[name=theme-color]').forEach(function (m) { m.content = t === 'dark' ? '#0b0b0d' : '#e9e9ee'; }); } } catch (e) {}
@@ -31,6 +31,7 @@
 <div class="hud" aria-hidden="true">
   <div class="chip glass" id="hud-reps"><small>reps</small><b>0</b></div>
   <div class="chip glass" id="hud-angle"><b>0°</b></div>
+  <div class="chip glass" id="hud-clip"><span></span></div>
   <div class="chip glass" id="hud-pose"><small>pose</small><span></span></div>
   <div class="hint" id="hud-hint"><span>drag to rotate · scroll to zoom</span><b>↔&#xFE0E; Swipe to turn</b></div>
 </div>
@@ -85,23 +86,25 @@
   <section id="pera" data-pose="Typing an entry">
     <p class="kicker">Project · live</p>
     <h2>Punla</h2>
-    <p class="tag">A budget app that reads what you type. "150 coffee gcash" and it's logged.</p>
+    <p class="tag">Stop opening every bank app. Punla picks up payments from your bank emails and keeps your investments up to date.</p>
     <p class="badges">
       <a class="badge" style="--b:#1E7F4B" href="https://punla.app/"><svg viewBox="0 0 24 24"><path d="M9 5h10v10M19 5 6 18"/></svg>Open punla.app</a>
       <a class="badge" style="--b:#111111" href="https://punla.app/download/Pera.apk"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Android</a>
     </p>
     <dl class="meta">
-      <div><dt>Tech</dt><dd>Vanilla JavaScript, Firebase Auth, Cloud Firestore with per-user rules, Cloudflare Pages and Workers, SwiftUI for iPhone, Kotlin and Jetpack Compose for Android</dd></div>
-      <div><dt>Tested on</dt><dd>iPhone, Mac, Android phone, iOS Simulator, Android emulator</dd></div>
+      <div><dt>Tech</dt><dd>Vanilla JavaScript, Firebase Auth, Cloud Firestore with per-user rules, Cloudflare Pages and Workers, SwiftUI for iPhone, Kotlin and Jetpack Compose for Android, Zepp OS for the watch</dd></div>
+      <div><dt>Tested on</dt><dd>iPhone, Mac, Android phone, Amazfit watch, iOS Simulator, Android emulator</dd></div>
       <div><dt>Status</dt><dd>Live on the web and Android · iPhone app on my own phone, App Store next · 240+ pull requests · 700+ automated checks · started November 29, 2026</dd></div>
     </dl>
     <h3>Problem</h3>
     <p>My old budget app needed too many taps. Paying a loan meant opening the account, then filling in a form with nine fields. It didn't work offline, and its net worth left out some of my accounts.</p>
     <h3>What I built</h3>
-    <p>Type "150 coffee gcash" and it is logged. "mari &gt; gcash 500" is a transfer, and "pay maya 2000 from mari" is a loan payment. The same popup has a form you can tap, and every entry can be undone. It opens in the browser with no download and no sign-up, works offline, and runs in English or Filipino.</p>
-    <p>Around that sit accounts, loans and installments, upcoming bills, budgets, split bills and who still owes you, trips and investments. Plan shows what is safe to spend before the next payday, and a small plant grows with your emergency fund. "Punla" is Filipino for seedling.</p>
-    <p>The iPhone and Android apps draw their own native screens over the same money logic, so a fix in one place reaches all three. They add widgets and shortcuts, and the iPhone app reads receipts on the phone itself.</p>
-    <p>Punla can also read bank alert emails with read-only access. Those land in a Review list first, so nothing is logged until you accept it. One-time codes are refused and never stored.</p>
+    <p><b>It logs for you.</b> Payments your bank emails you about show up in Punla with the amount, account and category filled in. Check the list, tap Add, done. Access to the mail is read-only, nothing is logged until you accept it, and one-time codes are refused and never stored.</p>
+    <p><b>Investments update by themselves.</b> Funds, Pag-IBIG MP2, gold, silver and crypto sit beside your cash and cards. Punla follows their prices and works out your units, average cost and gain, so you don't have to look them up.</p>
+    <p><b>One line for the rest.</b> Type "150 coffee gcash" and it is logged. "mari &gt; gcash 500" is a transfer, and "pay maya 2000 from mari" is a loan payment. Every entry can be undone.</p>
+    <p><b>It's on my watch too.</b> I put quick logging on my Amazfit watch, so I can log a fare while commuting without taking out my phone: amount, category, account, saved.</p>
+    <p><b>It answers "can I afford it?"</b> Plan shows what is safe to spend each day until payday, after bills and savings. There are also budgets, loans and installments, split bills and who still owes you, and a small plant that grows with your emergency fund. "Punla" is Filipino for seedling.</p>
+    <p>It opens in the browser with no download and no sign-up, works offline, and runs in English or Filipino. The iPhone and Android apps draw their own native screens over the same money logic, so a fix in one place reaches all three.</p>
     <h3>How I worked with AI</h3>
     <ul>
       <li>I listed what slowed me down in the old app, and that list became the spec: fewer taps, offline, keyboard first on the Mac.</li>
@@ -130,7 +133,7 @@
     <p>I was juggling an internship, school, coaching, content and training, with no honest picture of where my hours went. Every tracker I tried needed too many taps to survive a normal day.</p>
     <h3>What I built</h3>
     <p>Tap a tile to start. Tap another to switch. If you forget, backdate with a chip. A Gaps tab walks you through unlogged time, and Stats shows goals and totals by week or month. "Kasabay" tracks what runs alongside the main activity without counting the time twice. Logs sync in real time and keep working offline, or you can use it with no account at all. The Android app adds a pinned live-timer notification, a home screen widget and reminders.</p>
-    <p>Newer versions let two people share time with each other, with work tiles hidden by default. A small app on my watch starts and stops tiles, and a connector lets an AI assistant read my hours or log for me.</p>
+    <p>Newer versions let two people share time with each other, with work tiles hidden by default. I also put it on my Amazfit watch for quick logging: one tap starts or switches a tile while I'm commuting and my phone stays in my pocket. A connector lets an AI assistant read my hours or log for me.</p>
     <h3>How I worked with AI</h3>
     <ul>
       <li>I use it daily, so features come from friction I hit myself: the newest-log-wins overlap rule, trips that group back-to-back rides, per-day goals.</li>
@@ -363,6 +366,6 @@
 <nav class="dock glass" aria-label="Sections"></nav>
 
 <noscript><style>.panel section{display:block!important}#stage,.hud,.zoom,.dock,.blobs{display:none}body{overflow:auto!important}</style></noscript>
-<script type="module" src="app.js?v=85"></script>
+<script type="module" src="app.js?v=86"></script>
 </body>
 </html>

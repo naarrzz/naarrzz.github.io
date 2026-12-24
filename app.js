@@ -10,7 +10,8 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const SECTIONS = [
   { id: 'about', label: 'How I work', short: 'About', sub: 'start here' },
-  { id: 'pera', label: 'Punla', short: 'Punla', sub: 'punla.app', c: '#2F9A5A', video: 'media/punla.mp4?v=2' },
+  { id: 'pera', label: 'Punla', short: 'Punla', sub: 'punla.app', c: '#2F9A5A', video: 'media/punla.mp4?v=3',
+    marks: [[0, 'Bank emails become entries'], [12, 'Investments update by themselves'], [27.4, 'Or just type one line']] },
   { id: 'timelog', label: 'Time Log', short: 'Time Log', sub: 'daily use', c: '#0A84FF', video: 'media/timelog.mp4' },
   { id: 'flex', label: 'Flex and Count', short: 'Flex & Count', sub: 'live', c: '#FF2A2F', video: 'media/flex.mp4' },
   { id: 'tanod', label: 'TANOD', short: 'TANOD', sub: 'thesis', c: '#FF453A' },
@@ -1942,7 +1943,7 @@ function makeStage() {
   addEventListener('pointermove', e => { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; }, { passive: true });
 
   /* --- HUD --- */
-  const hud = { reps: $('#hud-reps'), angle: $('#hud-angle'), pose: $('#hud-pose'), hint: $('#hud-hint') };
+  const hud = { reps: $('#hud-reps'), angle: $('#hud-angle'), pose: $('#hud-pose'), clip: $('#hud-clip'), hint: $('#hud-hint') };
   const v3 = new THREE.Vector3(), a3 = new THREE.Vector3(), b3 = new THREE.Vector3(), c3 = new THREE.Vector3();
   let W = 1, H = 1, rectTop = 0, rectLeft = 0;
   function place(el, world, dx = 0, dy = 0, center = false) {
@@ -1958,7 +1959,7 @@ function makeStage() {
   /* --- state --- */
   const dbgYaw = +(new URLSearchParams(location.search).get('yaw') || 0); // ?yaw=1.57 looks from the side, for tuning
   const dbgPose = new URLSearchParams(location.search).get('pose'); // ?pose=mostMuscular holds one pose, for tuning
-  let st = STATES.about, stId = 'about', tState = 0, tAll = 0, reps = 0, repDown = { L: true, R: true }, phoneOn = 0, intro = 0, lastName = '', bellK = 0, peakK = 0, curlK = 0, pecK = 0;
+  let st = STATES.about, stId = 'about', tState = 0, tAll = 0, reps = 0, repDown = { L: true, R: true }, phoneOn = 0, intro = 0, lastName = '', lastClip = '', bellK = 0, peakK = 0, curlK = 0, pecK = 0;
   let play = null; // pose buttons and look control, see play-pose.js
   // walking with WASD or the joystick, see play-walk.js
   const walkHint = document.createElement('div');
@@ -2324,6 +2325,19 @@ function makeStage() {
     const name = held ? play.label : st.name && !rest ? st.name(t) : '';
     hud.pose.classList.toggle('show', !phoneMode && (!st.reps || held) && !!name && intro > .6);
     if (name !== lastName) { hud.pose.querySelector('span').textContent = name; lastName = name; }
+
+    { // what the clip on the phone is showing right now (marks: [second, text] in SECTIONS)
+      const m = byId[current].marks, e = m && videos[current], on = !!(e && e.ok) && phoneOn > .8 && !rest && intro > .6;
+      if (on) {
+        const s = e.v.currentTime, txt = m.reduce((a, x) => s >= x[0] ? x[1] : a, '');
+        if (txt !== lastClip) { hud.clip.querySelector('span').textContent = txt; lastClip = txt; }
+        v3.copy(phone.position); v3.y -= phoneMode ? .66 : .72; v3.project(camera);
+        const half = hud.clip.offsetWidth / 2, edge = phoneMode ? rectLeft + W : Math.min(rectLeft + W, panel.getBoundingClientRect().left);
+        const x = Math.min(rectLeft + (v3.x * .5 + .5) * W, edge - half - 10), y = rectTop + (-v3.y * .5 + .5) * H;
+        hud.clip.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`;
+      }
+      hud.clip.classList.toggle('show', on);
+    }
 
     if (st.angle) {
       const a = elbowAngle(st.angle);

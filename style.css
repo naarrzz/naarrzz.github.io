@@ -145,6 +145,8 @@ h3 { font: 600 12px/1.3 var(--mono); color: var(--soft); margin: 26px 0 6px; }
 .hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
 .chip { position: absolute; left: 0; top: 0; border-radius: 99px; padding: 6px 12px; display: flex; align-items: baseline; gap: 7px; white-space: nowrap; font-size: 14px; opacity: 0; transition: opacity .35s; will-change: transform; }
 .chip.show { opacity: 1; }
+#hud-clip { font-weight: 600; }
+@media (max-width: 980px) { #hud-clip { font-size: 12.5px; padding: 5px 11px; } }
 .chip small { font: 500 11px var(--mono); color: var(--soft); }
 .chip b { font: 700 15px var(--display); font-variant-numeric: tabular-nums; }
 #hud-reps { border-radius: 20px; padding: 8px 16px 10px; flex-direction: column; align-items: flex-start; gap: 0; }
