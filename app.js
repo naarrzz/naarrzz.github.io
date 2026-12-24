@@ -10,15 +10,15 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const SECTIONS = [
   { id: 'about', label: 'How I work', short: 'About', sub: 'start here' },
-  { id: 'flex', label: 'Flex and Count', short: 'Flex & Count', sub: 'build 19', c: '#FF2A2F', video: 'media/flex.mp4' },
-  { id: 'timelog', label: 'Time Log', short: 'Time Log', sub: 'v0.6.0', c: '#0A84FF', video: 'media/timelog.mp4' },
-  { id: 'pera', label: 'Punla', short: 'Punla', sub: 'v0.65.2', c: '#2F9A5A', video: 'media/punla.mp4' },
+  { id: 'pera', label: 'Punla', short: 'Punla', sub: 'punla.app', c: '#2F9A5A', video: 'media/punla.mp4?v=2' },
+  { id: 'timelog', label: 'Time Log', short: 'Time Log', sub: 'daily use', c: '#0A84FF', video: 'media/timelog.mp4' },
+  { id: 'flex', label: 'Flex and Count', short: 'Flex & Count', sub: 'live', c: '#FF2A2F', video: 'media/flex.mp4' },
+  { id: 'tanod', label: 'TANOD', short: 'TANOD', sub: 'thesis', c: '#FF453A' },
+  { id: 'hq', label: 'LifeOS HQ', short: 'HQ', sub: 'daily use', c: '#BF5AF2' },
+  { id: 'ops', label: 'Supplement ops agent', short: 'Ops agent', sub: 'built', c: '#34C759' },
   { id: 'coaching', label: 'Coaching page', short: 'Coaching', sub: 'live', c: '#D93D1A', video: 'media/coaching.mp4' },
   { id: 'posing', label: 'Posing coach', short: 'Posing', sub: 'soon' },
-  { id: 'ops', label: 'Supplement ops agent', short: 'Ops agent', sub: 'built', c: '#34C759' },
-  { id: 'hq', label: 'LifeOS HQ', short: 'HQ', sub: 'daily use', c: '#BF5AF2' },
-  { id: 'tanod', label: 'TANOD', short: 'TANOD', sub: 'thesis', c: '#FF453A' },
-  { id: 'experience', label: 'Experience and skills', short: 'Experience', sub: 'consultant, Dec' },
+  { id: 'experience', label: 'Experience and skills', short: 'Experience', sub: 'consultant' },
   { id: 'ask', label: 'Ask me anything', short: 'Ask', sub: 'type a question', c: '#30D158' },
   { id: 'contact', label: 'Contact', short: 'Contact', sub: 'say hi' },
 ];

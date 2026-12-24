@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        site: [https://narzangelo.com, https://time.narzangelo.com, https://pera.narzangelo.com, https://coach.narzangelo.com]
+        site: [https://narzangelo.com, https://time.narzangelo.com, https://punla.app, https://pera.narzangelo.com, https://coach.narzangelo.com]
     steps:
       - uses: actions/checkout@v4
       - name: ZAP baseline

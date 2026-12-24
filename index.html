@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Narz Alcaide — Apps, automations and AI agents</title>
-<meta name="description" content="Narz Alcaide turns manual work into apps, automations and AI agents, with a cloud and security background. Projects: Flex and Count, Time Log, Punla (a money tracker), a coaching sales page, a supplement ops agent, LifeOS HQ (a personal dashboard with AI agents) and TANOD (an IoT camera security gateway).">
+<meta name="description" content="Narz Alcaide turns manual work into apps, automations and AI agents, with a cloud and security background. Projects: Flex and Count, Time Log, Punla (a budget app), a coaching page and client portal, a supplement ops agent, LifeOS HQ (a personal dashboard with AI agents) and TANOD (an IoT camera security gateway).">
 <meta property="og:title" content="Narz Alcaide — Apps, automations and AI agents">
 <meta property="og:description" content="I turn manual work into apps, automations and AI agents. Cloud and security background. Projects and live apps.">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#e9e9ee" media="(prefers-color-scheme: light)">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 <script>
   // Theme before first paint, so there's no flash.
   try { var t = localStorage.getItem('narz-theme'); if (t) { document.documentElement.dataset.theme = t; document.querySelectorAll('meta[name=theme-color]').forEach(function (m) { m.content = t === 'dark' ? '#0b0b0d' : '#e9e9ee'; }); } } catch (e) {}
@@ -74,8 +74,68 @@
       <li><b>Secure it.</b> Every push runs a security scan: Semgrep for code bugs, Gitleaks for leaked keys. Every Monday OWASP ZAP scans the live sites. Data is locked per user by database rules, not by hiding the code.</li>
     </ol>
     <h3>Background</h3>
-    <p>Seven months as a technical solutions consultant intern on a cloud engineering and cybersecurity team. BS Electronics Engineering and a licensed Electronics Technician. Also a natural bodybuilding competitor and online coach, which is where most of these app ideas come from.</p>
+    <p>I work remotely as an AI and cyber resilience consultant for a UK company. Before that, seven months as a technical solutions consultant intern on a cloud engineering and cybersecurity team. BS Electronics Engineering and a licensed Electronics Technician. Also a natural bodybuilding competitor and online coach, which is where most of these app ideas come from.</p>
     <p class="note">The figure on stage is drawn the way Flex and Count sees you: joints and bones. It runs through the poses I practice for competition. Drag it around, or pick a project and the whole world changes.</p>
+  </section>
+
+  <section id="pera" data-pose="Typing an entry">
+    <p class="kicker">Project · live</p>
+    <h2>Punla</h2>
+    <p class="tag">A budget app that reads what you type. "150 coffee gcash" and it's logged.</p>
+    <p class="badges">
+      <a class="badge" style="--b:#1E7F4B" href="https://punla.app/"><svg viewBox="0 0 24 24"><path d="M9 5h10v10M19 5 6 18"/></svg>Open punla.app</a>
+      <a class="badge" style="--b:#111111" href="https://punla.app/download/Pera.apk"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Android</a>
+    </p>
+    <dl class="meta">
+      <div><dt>Tech</dt><dd>Vanilla JavaScript, Firebase Auth, Cloud Firestore with per-user rules, Cloudflare Pages and Workers, SwiftUI for iPhone, Kotlin and Jetpack Compose for Android</dd></div>
+      <div><dt>Tested on</dt><dd>iPhone, Mac, Android phone, iOS Simulator, Android emulator</dd></div>
+      <div><dt>Status</dt><dd>Live on the web and Android · iPhone app on my own phone, App Store next · 240+ pull requests · 700+ automated checks · started November 29, 2026</dd></div>
+    </dl>
+    <h3>Problem</h3>
+    <p>My old budget app needed too many taps. Paying a loan meant opening the account, then filling in a form with nine fields. It didn't work offline, and its net worth left out some of my accounts.</p>
+    <h3>What I built</h3>
+    <p>Type "150 coffee gcash" and it is logged. "mari &gt; gcash 500" is a transfer, and "pay maya 2000 from mari" is a loan payment. The same popup has a form you can tap, and every entry can be undone. It opens in the browser with no download and no sign-up, works offline, and runs in English or Filipino.</p>
+    <p>Around that sit accounts, loans and installments, upcoming bills, budgets, split bills and who still owes you, trips and investments. Plan shows what is safe to spend before the next payday, and a small plant grows with your emergency fund. "Punla" is Filipino for seedling.</p>
+    <p>The iPhone and Android apps draw their own native screens over the same money logic, so a fix in one place reaches all three. They add widgets and shortcuts, and the iPhone app reads receipts on the phone itself.</p>
+    <p>Punla can also read bank alert emails with read-only access. Those land in a Review list first, so nothing is logged until you accept it. One-time codes are refused and never stored.</p>
+    <h3>How I worked with AI</h3>
+    <ul>
+      <li>I listed what slowed me down in the old app, and that list became the spec: fewer taps, offline, keyboard first on the Mac.</li>
+      <li>The look and the layout are my calls. I dropped the first version's gradient background for plain cards, and had the Add popup reordered so a thumb can reach everything.</li>
+      <li>The risky parts are covered by tests: reading a typed line, reading a bank alert, and refusing one-time codes. Transfers between your own accounts are paired, so they don't count as spending.</li>
+      <li>Moving the app to punla.app was tested like a release. On iPhone, iOS deleted the copied data seconds after the move, so I changed the plan: only new installs use the new address, and everyone else's entries stay where they are.</li>
+    </ul>
+    <h3>Result</h3>
+    <p>I use it every day for all of my own money. It replaced both my old budget app and my spreadsheet, with every month since February 2026 brought over. It has its own domain now, and the app stores are next.</p>
+  </section>
+
+  <section id="timelog" data-pose="Checking the time">
+    <p class="kicker">Project · live</p>
+    <h2>Time Log</h2>
+    <p class="tag">A one-tap time audit I use every day, on iPhone, Mac and Android.</p>
+    <p class="badges">
+      <a class="badge" style="--b:#0071E3" href="https://github.com/naarrzz/time-log-android/releases/latest/download/TimeLog.apk"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download TimeLog.apk</a>
+      <a class="badge" style="--b:#111111" href="https://time.narzangelo.com/"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>iOS / Web</a>
+    </p>
+    <dl class="meta">
+      <div><dt>Tech</dt><dd>Single-file HTML, CSS and vanilla JavaScript, Firebase Auth, Cloud Firestore with per-user rules, service worker, Swift for the iPhone and Mac apps, Kotlin for Android</dd></div>
+      <div><dt>Tested on</dt><dd>iPhone 11 (daily), iOS Simulator, Mac, Android phone, Amazfit watch</dd></div>
+      <div><dt>Status</dt><dd>Web v0.9 · iPhone 0.3 · Mac 0.2 · Android 0.3 · 190+ commits · 70+ pull requests</dd></div>
+    </dl>
+    <h3>Problem</h3>
+    <p>I was juggling an internship, school, coaching, content and training, with no honest picture of where my hours went. Every tracker I tried needed too many taps to survive a normal day.</p>
+    <h3>What I built</h3>
+    <p>Tap a tile to start. Tap another to switch. If you forget, backdate with a chip. A Gaps tab walks you through unlogged time, and Stats shows goals and totals by week or month. "Kasabay" tracks what runs alongside the main activity without counting the time twice. Logs sync in real time and keep working offline, or you can use it with no account at all. The Android app adds a pinned live-timer notification, a home screen widget and reminders.</p>
+    <p>Newer versions let two people share time with each other, with work tiles hidden by default. A small app on my watch starts and stops tiles, and a connector lets an AI assistant read my hours or log for me.</p>
+    <h3>How I worked with AI</h3>
+    <ul>
+      <li>I use it daily, so features come from friction I hit myself: the newest-log-wins overlap rule, trips that group back-to-back rides, per-day goals.</li>
+      <li>Changes go through feature branches and pull requests, and I check each one on my phone after the merge.</li>
+      <li>When logs started getting flattened, the cause turned out to be an old browser tab still running old code against the same account. The fix was proven with a two-tab test on a fake backend before it touched real data.</li>
+      <li>I chose Firebase for real-time sync and offline support, and accepted the trade-off of not practicing SQL here.</li>
+    </ul>
+    <h3>Result</h3>
+    <p>In daily use since November 5, 2026. It is the app that finally showed me where my week goes.</p>
   </section>
 
   <section id="flex" data-pose="Alternating curls">
@@ -89,7 +149,7 @@
     <dl class="meta">
       <div><dt>Tech</dt><dd>JavaScript, MediaPipe Pose Landmarker (WebAssembly), Kotlin WebView shell, node test runner</dd></div>
       <div><dt>Tested on</dt><dd>iPhone 11, iOS Simulator, Android emulator</dd></div>
-      <div><dt>Status</dt><dd>Web build 19 · Android 1.1.0 · 13 unit tests passing</dd></div>
+      <div><dt>Status</dt><dd>Web build 22 · Android 1.1.0 · 13 unit tests passing</dd></div>
     </dl>
     <h3>Problem</h3>
     <p>Our finals project counted right-arm bicep curls from a laptop webcam, inside a Jupyter notebook pinned to old Python libraries. It worked for the demo. Nobody could use it at the gym.</p>
@@ -107,104 +167,55 @@
     <p>A notebook that needed a laptop is now a link you can open on any phone, plus an Android download. The Android app has only been tested on an emulator so far; a real-phone test is next.</p>
   </section>
 
-  <section id="timelog" data-pose="Checking the time">
-    <p class="kicker">Project · live</p>
-    <h2>Time Log</h2>
-    <p class="tag">A one-tap time audit I use every day, on iPhone, Mac and Android.</p>
-    <p class="badges">
-      <a class="badge" style="--b:#0071E3" href="https://github.com/naarrzz/time-log-android/releases/latest/download/TimeLog.apk"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download TimeLog.apk</a>
-      <a class="badge" style="--b:#111111" href="https://time.narzangelo.com/"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>iOS / Web</a>
-    </p>
+  <section id="tanod" data-pose="Watching the feeds">
+    <p class="kicker">Project · thesis prototype</p>
+    <h2>TANOD</h2>
+    <p class="tag">An IoT security gateway that protects IP cameras by blocking the attacker, not the camera.</p>
     <dl class="meta">
-      <div><dt>Tech</dt><dd>Single-file HTML, CSS and vanilla JavaScript, Firebase Auth, Cloud Firestore with per-user rules, service worker, Kotlin for the Android shell</dd></div>
-      <div><dt>Tested on</dt><dd>iPhone 11 (daily), iOS Simulator, Mac, Android phone</dd></div>
-      <div><dt>Status</dt><dd>Web v0.6.0 · Android 0.2.1 · 150+ commits · 50+ pull requests</dd></div>
+      <div><dt>Tech</dt><dd>Raspberry Pi 5, Python, Suricata, scikit-learn Isolation Forest, nftables and hostapd, a FastAPI and SQLite dashboard, Telegram bot alerts, pytest</dd></div>
+      <div><dt>Team</dt><dd>Three-person engineering thesis. I built all the software; my teammates handle the hardware.</dd></div>
+      <div><dt>Status</dt><dd>Chapters 1 to 3 defended November 2026 · software running on the Raspberry Pi 5 · 123 tests passing</dd></div>
     </dl>
     <h3>Problem</h3>
-    <p>I was juggling an internship, school, coaching, content and training, with no honest picture of where my hours went. Every tracker I tried needed too many taps to survive a normal day.</p>
+    <p>Cheap Wi-Fi and wired IP cameras are easy targets: port scans, password guessing, floods, ARP spoofing, or a hijacked camera quietly sending video out. Most homes and small offices have nothing watching the camera network.</p>
     <h3>What I built</h3>
-    <p>Tap a tile to start. Tap another to switch. If you forget, backdate with a chip. A Gaps tab walks you through unlogged time, and Week shows goals and totals. "Kasabay" tracks what runs alongside the main activity without counting the time twice. Logs sync in real time and keep working offline, or you can use it with no account at all. The Android app adds a pinned live-timer notification, a home screen widget and reminders.</p>
+    <p>The Pi runs the cameras' network and reads packet headers, never the video. Three detectors work together: Suricata rules for known attacks, an Isolation Forest per camera trained on that camera's normal traffic (ten features per 2-second window), and an IP-to-MAC binding check for spoofing and MAC cloning. When an attack is confirmed, the gateway bans the attacker's MAC address with nftables and the access point's deny list, so the camera keeps recording. The owner sees it on a dashboard with live camera tiles and gets a plain-language Telegram alert.</p>
     <h3>How I worked with AI</h3>
     <ul>
-      <li>I use it daily, so features come from friction I hit myself: the newest-log-wins overlap rule, trips that group back-to-back rides, per-day goals.</li>
-      <li>Changes go through feature branches and pull requests, and I check each one on my phone after the merge.</li>
-      <li>When logs started getting flattened, the cause turned out to be an old browser tab still running old code against the same account. The fix was proven with a two-tab test on a fake backend before it touched real data.</li>
-      <li>I chose Firebase for real-time sync and offline support, and accepted the trade-off of not practicing SQL here.</li>
+      <li>I wrote the attack list first (nine attacks) and a simulator that prints which detector catches each one, so gaps stay visible. One command-server beacon is still missed, and the README says so.</li>
+      <li>Firewall actions are a dry run by default. A real block needs root and an explicit setting.</li>
+      <li>Attack tests follow a written safety rule: only our own cameras, only on an isolated test network.</li>
+      <li>Panel feedback at the defense changed the design: we dropped the sensor nodes and focused on cameras.</li>
     </ul>
     <h3>Result</h3>
-    <p>In daily use since November 5, 2026. It is the app that finally showed me where my week goes.</p>
+    <p>Defended with a working demo that runs on a laptop with simulated traffic and on a Kali VM lab with real traffic. The gateway and dashboard now run on the Pi 5. Next: connect the real cameras, capture a week of normal traffic, and run the attack tests.</p>
   </section>
 
-  <section id="pera" data-pose="Typing an entry">
-    <p class="kicker">Project · live</p>
-    <h2>Punla</h2>
-    <p class="tag">A money tracker where one typed line logs an expense, a transfer or a loan payment.</p>
+  <section id="hq" data-pose="Planning the day">
+    <p class="kicker">Project · daily use</p>
+    <h2>LifeOS HQ</h2>
+    <p class="tag">One screen for the five roles I juggle. Agents write to my notes, and HQ turns them into actions.</p>
     <p class="badges">
-      <a class="badge" style="--b:#0B7F6E" href="https://pera.narzangelo.com/?demo"><svg viewBox="0 0 24 24"><path d="M9 5h10v10M19 5 6 18"/></svg>Try the demo</a>
-      <a class="badge" style="--b:#111111" href="https://pera.narzangelo.com/"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>iOS / Web</a>
-      <a class="badge" style="--b:#0071E3" href="https://pera.narzangelo.com/download/Pera.apk"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Android</a>
+      <a class="badge" style="--b:#111111" href="hq-demo/"><svg viewBox="0 0 24 24"><path d="M9 5h10v10M19 5 6 18"/></svg>Try the demo</a>
     </p>
     <dl class="meta">
-      <div><dt>Tech</dt><dd>HTML, CSS and vanilla JavaScript, Firebase Auth, Cloud Firestore with per-user rules, service worker, Gmail API with read-only Google sign-in on the device (no server sees the mail), iOS Shortcuts for texts, SwiftUI and Apple's on-device text reader (Vision) for the iPhone app, Kotlin for the Android shell</dd></div>
-      <div><dt>Tested on</dt><dd>iPhone, iOS Simulator, Mac, Android phone, Android emulator</dd></div>
-      <div><dt>Status</dt><dd>Web v0.65.2 · iPhone 0.14.0 · Android v0.13.0 · 140 automated checks · started November 29, 2026</dd></div>
+      <div><dt>Tech</dt><dd>Vanilla JavaScript modules in a Claude artifact installed as a Mac app (local file access), a Markdown vault as the database, Google Calendar, Gmail and Sheets connectors, Claude tool use for the Ask panel, n8n with the Instagram Graph API, SwiftUI and WidgetKit for the iPhone app</dd></div>
+      <div><dt>Data</dt><dd>My real notes, so the app and its code stay private. The demo has the same look and main actions, with made-up data.</dd></div>
+      <div><dt>Status</dt><dd>In daily use since November 28, 2026 · iPhone app on my own phone</dd></div>
     </dl>
     <h3>Problem</h3>
-    <p>My old budget app needed too many taps. Paying a loan meant opening the account, then filling in a form with nine fields. It didn't work offline, and its net worth left out some of my accounts.</p>
+    <p>I coach, make content, work in cloud security, build apps and study. Plans, to-dos and content lived across dozens of notes, and scheduled AI agents kept writing more. To know what to do next I had to open five apps.</p>
     <h3>What I built</h3>
-    <p>Type "150 coffee gcash" and it is logged. "mari &gt; gcash 500" is a transfer, and "pay maya 2000 from mari" is a loan payment. The same popup has a form you can tap, and every entry can be undone. Punla keeps accounts, loans and installments, upcoming bills, budgets and a month-by-month summary. It handles foreign currencies, works offline, and runs in English or Filipino.</p>
-    <p>Later versions added split bills ("1860 samgyup gcash split bea carl"), a list of who still owes me with a receipt image to send them, trips, weekly or percent-of-income budgets with rollover, and a month statement saved as a PDF. The iPhone app adds Shortcuts, a Face ID lock, shake to undo, receipt scanning that reads the photo on the phone itself, and a daily backup to Files.</p>
-    <p>The Android app adds a home screen widget, a Quick Settings tile and icon shortcuts that open the Add form, plus Google sign-in through Android's own account picker. No widget shows a balance.</p>
-    <p>It can also read bank alert emails through a small read-only script in your own Google account. Those land in a Review list first, so nothing is logged until you accept it. One-time codes are refused and never stored.</p>
+    <p>A dashboard over my Markdown notes. Today shows the Top 3, the day's focus, countdowns, calendar and mail. Needs you collects coaching leads, check-ins, deadlines and unsorted inbox items. There is a content pipeline from idea to posted, projects grouped by role, metrics (weight trend, posting streak, Instagram and Facebook insights, Time Log hours), people and the agents' last runs. Every action happens in HQ and writes back to the note: ticking a box, sorting an inbox item, editing a note, logging a post. An Ask Claude panel can search and read the notes and add to-dos. A SwiftUI iPhone app with a Top 3 widget and deadline notifications reads the same notes.</p>
     <h3>How I worked with AI</h3>
     <ul>
-      <li>I listed what slowed me down in the old app, and that list became the spec: fewer taps, offline, keyboard first on the Mac.</li>
-      <li>The look and the layout are my calls. I dropped the first version's gradient background for plain cards, and had the Add popup reordered so a thumb can reach everything.</li>
-      <li>I sent screen recordings from my iPhone when something felt wrong, and the fixes were checked in the iOS Simulator.</li>
-      <li>The risky parts are covered by tests: reading a typed line, reading a bank alert, and refusing one-time codes. Transfers between your own accounts are paired, so they don't count as spending.</li>
+      <li>Agents write, HQ reads. Scheduled agents draft the morning brief, the weekly content plan and the weekly review. The app never makes up data: a missing source shows "unknown", not 0.</li>
+      <li>Careful writes: HQ re-reads a note before changing a line, and warns instead of overwriting if the note changed in the meantime.</li>
+      <li>Two-way sync: a tick in HQ ticks the same line in the note, and edits from my phone show up within seconds.</li>
+      <li>Private by design. GitHub Pages would make the URL public, so the real app runs on my Mac over local files instead of on a server.</li>
     </ul>
     <h3>Result</h3>
-    <p>Live on the web, iPhone and Android, with a demo you can try without an account. I use it every day now for all of my own money. My history from the old budget app and my old spreadsheet came over too, so it already holds every month since February 2026 and replaced both.</p>
-  </section>
-
-  <section id="coaching" data-pose="Front double biceps">
-    <p class="kicker">Project · live</p>
-    <h2>Coaching page</h2>
-    <p class="tag">A sales page with a tap-to-answer apply quiz. My freelance demo.</p>
-    <p class="badges">
-      <a class="badge" style="--b:#D93D1A" href="https://coach.narzangelo.com/"><svg viewBox="0 0 24 24"><path d="M9 5h10v10M19 5 6 18"/></svg>Open page</a>
-    </p>
-    <dl class="meta">
-      <div><dt>Tech</dt><dd>HTML, CSS and vanilla JavaScript, GitHub Pages, ffmpeg for the video work, no backend</dd></div>
-      <div><dt>Tested on</dt><dd>iPhone width first, then desktop</dd></div>
-      <div><dt>Status</dt><dd>Live as my bio link · Filipino and English</dd></div>
-    </dl>
-    <h3>Problem</h3>
-    <p>Coaching leads came from my content and landed in my DMs with no context. I was asking every one of them the same seven questions.</p>
-    <h3>What I built</h3>
-    <p>A one-page site with a looping hero video, per-day pricing with honest anchors, an FAQ that answers the real objections, and a seven-question quiz. The quiz writes the message for the lead, copies it, and opens Instagram or Messenger with it. A toggle switches the whole page between Filipino and English.</p>
-    <h3>How I worked with AI</h3>
-    <ul>
-      <li>The positioning and the voice are mine. The copy reads the way I actually type, and I cut anything that sounded like a hard sell.</li>
-      <li>I rejected a serif typeface because it made the page look generated, and picked the type and colors myself.</li>
-      <li>Price anchors are real monthly totals, not invented discounts. There are no "limited slots".</li>
-      <li>More than twenty iterations in two days, each one reviewed at phone width before it went live.</li>
-    </ul>
-    <h3>Result</h3>
-    <p>Leads now arrive with their goal, experience and schedule already written out. It is also the page I show when someone asks what I can build for their business.</p>
-  </section>
-
-  <section id="posing" data-pose="Front double biceps">
-    <p class="kicker">Coming soon · in design</p>
-    <h2>Posing coach</h2>
-    <p class="tag">Practice mandatory poses with a ghost overlay and live joint-angle feedback.</p>
-    <p>Built on the camera and pose engine from Flex and Count. Pick a division, match the target skeleton, hold the pose against a timer, and compare your best frame with the last attempt.</p>
-    <dl class="meta">
-      <div><dt>Privacy</dt><dd>Everything stays on the device. No account, no upload.</dd></div>
-      <div><dt>Honest limit</dt><dd>A camera can check angles, not conditioning or presentation. It is a practice guide, not a judge.</dd></div>
-      <div><dt>Target</dt><dd>The January to April posing season</dd></div>
-    </dl>
-    <p class="note">The figure is running through the mandatory poses it will teach.</p>
+    <p>The first version took about two days, and I have used it every day since. The iPhone app now has the same main tabs.</p>
   </section>
 
   <section id="ops" data-pose="Thinking it through">
@@ -232,64 +243,56 @@
     <p>On 90 days of demo data it flags 5 SKUs to reorder and 1 dead stock, and finds that paydays bring about 82% more revenue than other days. The weekly report is estimated to drop from about two hours of manual work to a few minutes. Next: the weekly agents on a schedule, the Looker Studio dashboard and a demo video.</p>
   </section>
 
-  <section id="hq" data-pose="Planning the day">
-    <p class="kicker">Project · daily use</p>
-    <h2>LifeOS HQ</h2>
-    <p class="tag">One screen for the five roles I juggle. Agents write to my notes, and HQ turns them into actions.</p>
+  <section id="coaching" data-pose="Front double biceps">
+    <p class="kicker">Project · live</p>
+    <h2>Coaching page</h2>
+    <p class="tag">A sales page with a tap-to-answer quiz, plus a client portal. My freelance demo.</p>
     <p class="badges">
-      <a class="badge" style="--b:#111111" href="hq-demo/"><svg viewBox="0 0 24 24"><path d="M9 5h10v10M19 5 6 18"/></svg>Try the demo</a>
+      <a class="badge" style="--b:#D93D1A" href="https://coach.narzangelo.com/"><svg viewBox="0 0 24 24"><path d="M9 5h10v10M19 5 6 18"/></svg>Open page</a>
     </p>
     <dl class="meta">
-      <div><dt>Tech</dt><dd>Vanilla JavaScript modules in a Claude artifact installed as a Mac app (local file access), a Markdown vault as the database, Google Calendar, Gmail and Sheets connectors, Claude tool use for the Ask panel, n8n with the Instagram Graph API, SwiftUI and WidgetKit for the iPhone app</dd></div>
-      <div><dt>Data</dt><dd>My real notes, so the app and its code stay private. The demo has the same look and main actions, with made-up data.</dd></div>
-      <div><dt>Status</dt><dd>In daily use since November 28, 2026 · iPhone app v0.1.0 in testing</dd></div>
+      <div><dt>Tech</dt><dd>HTML, CSS and vanilla JavaScript, GitHub Pages, ffmpeg for the video work. The portal uses Firebase Auth and Firestore, with each client limited to their own record.</dd></div>
+      <div><dt>Tested on</dt><dd>iPhone width first, then desktop</dd></div>
+      <div><dt>Status</dt><dd>Live as my bio link · Filipino and English</dd></div>
     </dl>
     <h3>Problem</h3>
-    <p>I coach, make content, work in cloud security, build apps and study. Plans, to-dos and content lived across dozens of notes, and scheduled AI agents kept writing more. To know what to do next I had to open five apps.</p>
+    <p>Coaching leads came from my content and landed in my DMs with no context. I was asking every one of them the same seven questions.</p>
     <h3>What I built</h3>
-    <p>A dashboard over my Markdown notes. Today shows the Top 3, the day's focus, countdowns, calendar and mail. Needs you collects coaching leads, check-ins, deadlines and unsorted inbox items. There is a content pipeline from idea to posted, projects grouped by role, metrics (weight trend, posting streak, Instagram and Facebook insights, Time Log hours), people and the agents' last runs. Every action happens in HQ and writes back to the note: ticking a box, sorting an inbox item, editing a note, logging a post. An Ask Claude panel can search and read the notes and add to-dos. A SwiftUI iPhone app with a Top 3 widget and deadline notifications reads the same notes.</p>
+    <p>A one-page site with a looping hero video, an FAQ that answers the real objections, and a seven-question quiz that leads to a free call. The quiz writes the message for the lead, copies it, and opens Instagram or Messenger with it. A toggle switches the whole page between Filipino and English.</p>
+    <p>Clients then get a portal: sign in with Google, sign the coaching agreement, tick off the setup steps, and find their sheet and program in one place.</p>
     <h3>How I worked with AI</h3>
     <ul>
-      <li>Agents write, HQ reads. Scheduled agents draft the morning brief, the weekly content plan and the weekly review. The app never makes up data: a missing source shows "unknown", not 0.</li>
-      <li>Careful writes: HQ re-reads a note before changing a line, and warns instead of overwriting if the note changed in the meantime.</li>
-      <li>Two-way sync: a tick in HQ ticks the same line in the note, and edits from my phone show up within seconds.</li>
-      <li>Private by design. GitHub Pages would make the URL public, so the real app runs on my Mac over local files instead of on a server.</li>
+      <li>The positioning and the voice are mine. The copy reads the way I actually type, and I cut anything that sounded like a hard sell.</li>
+      <li>I rejected a serif typeface because it made the page look generated, and picked the type and colors myself.</li>
+      <li>No invented discounts and no "limited slots". The page shows a starting price, and the plan is settled on the call.</li>
+      <li>More than twenty iterations in two days, each one reviewed at phone width before it went live.</li>
     </ul>
     <h3>Result</h3>
-    <p>Built in about two days and used every day since. Next: test the iPhone app on a real device.</p>
+    <p>Leads now arrive with their goal, experience and schedule already written out. It is also the page I show when someone asks what I can build for their business.</p>
   </section>
 
-  <section id="tanod" data-pose="Watching the feeds">
-    <p class="kicker">Project · thesis prototype</p>
-    <h2>TANOD</h2>
-    <p class="tag">An IoT security gateway that protects IP cameras by blocking the attacker, not the camera.</p>
+  <section id="posing" data-pose="Front double biceps">
+    <p class="kicker">Coming soon · in design</p>
+    <h2>Posing coach</h2>
+    <p class="tag">Practice mandatory poses with a ghost overlay and live joint-angle feedback.</p>
+    <p>Built on the camera and pose engine from Flex and Count. Pick a division, match the target skeleton, hold the pose against a timer, and compare your best frame with the last attempt.</p>
     <dl class="meta">
-      <div><dt>Tech</dt><dd>Raspberry Pi 5, Python, Suricata, scikit-learn Isolation Forest, nftables and hostapd, a FastAPI and SQLite dashboard, Telegram bot alerts, pytest</dd></div>
-      <div><dt>Team</dt><dd>Three-person engineering thesis. I built all the software; my teammates handle the hardware.</dd></div>
-      <div><dt>Status</dt><dd>Chapters 1 to 3 defended November 2026 · 85 tests passing · hardware build and attack tests next</dd></div>
+      <div><dt>Privacy</dt><dd>Everything stays on the device. No account, no upload.</dd></div>
+      <div><dt>Honest limit</dt><dd>A camera can check angles, not conditioning or presentation. It is a practice guide, not a judge.</dd></div>
+      <div><dt>Target</dt><dd>The January to April posing season</dd></div>
     </dl>
-    <h3>Problem</h3>
-    <p>Cheap Wi-Fi and wired IP cameras are easy targets: port scans, password guessing, floods, ARP spoofing, or a hijacked camera quietly sending video out. Most homes and small offices have nothing watching the camera network.</p>
-    <h3>What I built</h3>
-    <p>The Pi runs the cameras' network and reads packet headers, never the video. Three detectors work together: Suricata rules for known attacks, an Isolation Forest per camera trained on that camera's normal traffic (ten features per 2-second window), and an IP-to-MAC binding check for spoofing and MAC cloning. When an attack is confirmed, the gateway bans the attacker's MAC address with nftables and the access point's deny list, so the camera keeps recording. The owner sees it on a dashboard with live camera tiles and gets a plain-language Telegram alert.</p>
-    <h3>How I worked with AI</h3>
-    <ul>
-      <li>I wrote the attack list first (nine attacks) and a simulator that prints which detector catches each one, so gaps stay visible. One command-server beacon is still missed, and the README says so.</li>
-      <li>Firewall actions are a dry run by default. A real block needs root and an explicit setting.</li>
-      <li>Attack tests follow a written safety rule: only our own cameras, only on an isolated test network.</li>
-      <li>Panel feedback at the defense changed the design: we dropped the sensor nodes and focused on cameras.</li>
-    </ul>
-    <h3>Result</h3>
-    <p>Defended with a working demo that runs on a laptop with simulated traffic and on a Kali VM lab with real traffic. Next: the Pi 5 build, a week of baseline capture and the attack tests.</p>
+    <p class="note">The figure is running through the mandatory poses it will teach.</p>
   </section>
 
   <section id="experience" data-pose="At ease">
     <p class="kicker">Experience and skills</p>
     <h2>AI and Cyber Resilience Consultant</h2>
-    <p class="tag">Starting December 2026 · remote, for a UK cyber resilience company</p>
+    <p class="tag">December 2026 to present · remote, for a UK cyber resilience company</p>
     <ul>
-      <li>Leading customer meetings about cyber resilience, then scheduling and following up.</li>
-      <li>Building AI automations for the team, the same kind of work as the agents on this page.</li>
+      <li>Customer meetings about cyber resilience: preparation, notes and follow-up.</li>
+      <li>When a company is breached, helping check which customers could be affected through their suppliers, and drafting the alert to them.</li>
+      <li>Building cyber risk reports from third-party risk data, including readiness for post-quantum encryption.</li>
+      <li>Using AI and automation to cut the team's repeat work, the same idea as the projects on this page.</li>
     </ul>
 
     <h2>Technical Solutions Consultant Intern, Cybersecurity</h2>
@@ -306,7 +309,7 @@
       <div><dt>In numbers</dt><dd>232 logged activities · 61 tickets, 59 closed</dd></div>
       <div><dt>Security and cloud</dt><dd>Vulnerability management, Linux (RHEL), Windows Server, Azure, patching, change tickets, audits</dd></div>
       <div><dt>AppSec</dt><dd>Secure SDLC on my own apps: Semgrep and Bandit (SAST), Gitleaks (secrets), OWASP ZAP (DAST) in GitHub Actions, Firebase security rules, subresource integrity, CSRF protection</dd></div>
-      <div><dt>Build</dt><dd>JavaScript, HTML and CSS, Firebase, Kotlin WebView shells, C# and .NET, SQL, PowerShell, Bash, Git and GitHub Pages</dd></div>
+      <div><dt>Build</dt><dd>JavaScript, HTML and CSS, Firebase, Cloudflare Workers, Swift and SwiftUI, Kotlin and Jetpack Compose, C# and .NET, SQL, PowerShell, Bash, Git and GitHub Pages</dd></div>
       <div><dt>Licenses</dt><dd>Electronics Technician (ECT), 2026 · Microsoft SC-900 in progress</dd></div>
       <div><dt>Education</dt><dd>BS Electronics Engineering</dd></div>
     </dl>
@@ -331,7 +334,7 @@
     <h3>Common questions</h3>
     <div class="qa">
       <details name="ask"><summary>Are you available?</summary><p>I'm open to cloud, security and AI automation roles. Send me the role and the timing, and we can see if it fits.</p><button type="button" data-go="contact">Contact me</button></details>
-      <details name="ask"><summary>What's your security experience?</summary><p>Seven months as an intern on a cloud engineering and cybersecurity team: fixing vulnerability findings on Linux and Windows servers, tracing why patches failed, and running software audits. For my thesis I built the software for TANOD, a gateway that protects IP cameras from attacks. Every app on this page goes through security scans on each push and a weekly OWASP ZAP scan of the live site.</p><button type="button" data-go="experience">See my experience</button><button type="button" data-go="tanod">Open TANOD</button></details>
+      <details name="ask"><summary>What's your security experience?</summary><p>I'm an AI and cyber resilience consultant for a UK company. Before that, seven months as an intern on a cloud engineering and cybersecurity team: fixing vulnerability findings on Linux and Windows servers, tracing why patches failed, and running software audits. For my thesis I built the software for TANOD, a gateway that protects IP cameras from attacks. Every app on this page goes through security scans on each push and a weekly OWASP ZAP scan of the live site.</p><button type="button" data-go="experience">See my experience</button><button type="button" data-go="tanod">Open TANOD</button></details>
       <details name="ask"><summary>What have you built with AI agents?</summary><p>A supplement ops agent, where three Gemini agents explain bad data, suggest reorders and draft the weekly report. The math stays in code, and a person approves every reorder. It runs on demo data.</p><button type="button" data-go="ops">Open the ops agent</button><button type="button" data-go="hq">Open LifeOS HQ</button></details>
       <details name="ask"><summary>Do you write the code yourself?</summary><p>AI coding tools write most of it. I decide what the product does and what it refuses to do, test it on real devices, and ship it.</p><button type="button" data-go="about">How I work</button></details>
       <details name="ask"><summary>Can you build something for my business?</summary><p>Yes. I build pages and small apps for coaches and small businesses. The coaching page here is a working example, with a tap-to-answer apply quiz.</p><button type="button" data-go="coaching">See the coaching page</button><button type="button" data-go="contact">Contact me</button></details>
@@ -356,6 +359,6 @@
 <nav class="dock glass" aria-label="Sections"></nav>
 
 <noscript><style>.panel section{display:block!important}#stage,.hud,.zoom,.dock,.blobs{display:none}body{overflow:auto!important}</style></noscript>
-<script type="module" src="app.js?v=84"></script>
+<script type="module" src="app.js?v=85"></script>
 </body>
 </html>

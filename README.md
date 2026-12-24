@@ -11,7 +11,7 @@ I turn manual work into apps, automations and AI agents. I decide what gets buil
 ## What's inside
 
 - **Pose lab:** a figure drawn the way [Flex and Count](https://github.com/naarrzz/pose-estimation-bicep-curl-counter) draws a body (bones and joints). It runs through bodybuilding poses, and each section puts it in its own 3D world: a server room, a gym, a posing stage, a warehouse. Drag to rotate.
-- **Projects:** Flex and Count, Time Log, Punla (a money tracker), a coaching sales page, a supplement ops agent (Apps Script, BigQuery, Gemini agents, MCP), LifeOS HQ (a personal dashboard with AI agents) and TANOD (an IoT camera security gateway), each with the problem, what I built, the tech, how I worked with AI, and the result.
+- **Projects:** [Punla](https://punla.app/) (a budget app), Time Log, Flex and Count, TANOD (an IoT camera security gateway), LifeOS HQ (a personal dashboard with AI agents), a supplement ops agent (Apps Script, BigQuery, Gemini agents, MCP) and a coaching page with a client portal, each with the problem, what I built, the tech, how I worked with AI, and the result.
 - **3D phone:** screen recordings of each app play on a phone that floats next to the figure.
 - **Ask:** type a question and, before any answer, a terminal shows what any website can already see about you, a short security lesson, and questions with answers written ahead of time (no AI behind it). The IP lookup uses [geojs.io](https://www.geojs.io/); the site stores nothing.
 - **Phone layout:** Home with project cards, project pages that show the problem and result first, a project menu, and a four-tab dock. Keep scrolling past the end of a project and the next one opens.
@@ -36,4 +36,4 @@ python3 -m http.server 5190
 
 ## Other projects on this account
 
-These live in their own repos and keep their own links: [/time-log](https://naarrzz.github.io/time-log/), [/coaching](https://naarrzz.github.io/coaching/), [/pose-estimation-bicep-curl-counter](https://naarrzz.github.io/pose-estimation-bicep-curl-counter/).
+These live in their own repos and keep their own links: [Punla](https://punla.app/), [Time Log](https://time.narzangelo.com/), [Coaching](https://coach.narzangelo.com/), [Flex and Count](https://narzangelo.com/pose-estimation-bicep-curl-counter/).
